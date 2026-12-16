@@ -280,7 +280,8 @@ a.btn{color:inherit;text-decoration:none}
    .jump   "jump to a section" links (Travel, Social)
    .seg    picking a value for one thing (an NPC's attitude, a quest's status) */
 .chips{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
-.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.22rem .75rem;cursor:pointer;font:inherit;font-size:.88rem;font-weight:500;color:var(--muted);line-height:1.25}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.3rem .75rem .14rem;   /* Alegreya Sans sits high in its line box; the extra top padding centers the letters */
+  cursor:pointer;font:inherit;font-size:.88rem;font-weight:500;color:var(--muted);line-height:1.25}
 .chips button:hover{border-color:var(--brass);color:var(--ink)}
 .chips button[aria-pressed=true],.chips button[aria-selected=true]{background:color-mix(in srgb,var(--brass) 15%,var(--surface));border-color:var(--brass);color:var(--ink);font-weight:700}
 .rule-cats{margin:.6rem 0 .4rem}
