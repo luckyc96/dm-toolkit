@@ -627,7 +627,7 @@ table.imp-t select{max-width:100%}
 /* campaigns */
 .camp-btn{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.2rem .75rem;cursor:pointer;font-weight:700;min-width:0;max-width:15rem}
 .camp-btn .camp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.camp-btn .caret{width:.4rem;height:.4rem;border-right:2px solid var(--brass);border-bottom:2px solid var(--brass);transform:rotate(45deg) translateY(-2px);flex:none}
+.camp-btn .caret{width:.4rem;height:.4rem;border-right:2px solid var(--brass);border-bottom:2px solid var(--brass);transform:translateY(-2px) rotate(45deg);flex:none}
 .camp-btn:hover{border-color:var(--brass)}
 #menu hr{border:none;border-top:1px solid var(--line);margin:.25rem 0}
 #menu .cur{font-weight:700}
@@ -656,10 +656,12 @@ table.imp-t select{max-width:100%}
 .enc-bar .z.hi{background:color-mix(in srgb,var(--blood) 45%,var(--surface-2))}
 .enc-bar .z.bh{background:color-mix(in srgb,var(--blood) 80%,var(--surface-2));border-radius:0 5px 5px 0}
 .enc-mark{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--surface)}
-.enc-scale{position:relative;height:1.1rem;font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.enc-scale span{position:absolute;transform:translateX(-100%);white-space:nowrap;padding-right:2px}
-.enc-scale.two{height:2.2rem}
-.enc-scale span.alt{top:1.05rem}
+.enc-key{display:flex;flex-wrap:wrap;gap:.1rem .9rem;font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:.15rem}
+.enc-key span{white-space:nowrap}
+.enc-key .k{display:inline-block;width:.6rem;height:.6rem;border-radius:2px;margin-right:.3rem;vertical-align:-.04rem}
+.enc-key .k.lo{background:color-mix(in srgb,var(--heal) 45%,var(--surface-2))}
+.enc-key .k.mo{background:color-mix(in srgb,var(--brass) 50%,var(--surface-2))}
+.enc-key .k.hi{background:color-mix(in srgb,var(--blood) 45%,var(--surface-2))}
 .enc-notes{margin:.35rem 0 0;font-size:.85rem;color:var(--muted)}
 /* notes drawer tabs and session log */
 .ntabs{margin-bottom:.5rem;align-self:flex-start}
@@ -784,6 +786,8 @@ legend{font-size:.9rem;color:var(--muted);padding:0 .3rem}
    wide    900+      notes sit beside the page instead of covering it
    x-wide  1800+     big monitor or TV: a little more room at the edges */
 .b-short{display:none}
+.nb-ic{display:none;width:19px;height:19px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .kbd-hint{display:none;position:absolute;right:.55rem;top:50%;transform:translateY(-50%);font:600 .75rem/1 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:.15rem .4rem;background:var(--surface);pointer-events:none}
 @media (hover:hover) and (pointer:fine){ .kbd-hint{display:block} .search input{padding-right:2.2rem} }
 .search input:focus ~ .kbd-hint, .search input:not(:placeholder-shown) ~ .kbd-hint{display:none}
@@ -793,7 +797,22 @@ legend{font-size:.9rem;color:var(--muted);padding:0 .3rem}
   .bar{gap:.45rem}
   .b-long,.brand small{display:none}
   .b-short{display:inline}
-  .camp-btn{max-width:42vw}
+  /* one row that always fits: fixed bits never shrink, the campaign name takes what's left */
+  .bar > *{flex:none}
+  .camp-btn{flex:0 1 auto;min-width:5.5rem;max-width:none;padding:.2rem .6rem}
+  .camp-btn .camp-name{min-width:0;flex:1 1 auto}
+  .notes-btn{padding:.35rem .5rem}
+  .nb-ic{display:block}
+  .nb-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* Drive status shrinks to its dot unless something needs attention */
+  .drive-pill{padding:.4rem}
+  .drive-pill .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .drive-pill.s-pending,.drive-pill.s-error,.drive-pill.s-needtoken{padding:.2rem .55rem;font-size:.78rem}
+  .drive-pill.s-pending .lbl,.drive-pill.s-error .lbl,.drive-pill.s-needtoken .lbl{position:static;width:auto;height:auto;clip:auto;max-width:7rem;overflow:hidden;text-overflow:ellipsis}
+  .more-btn{padding:.1rem .15rem}
+  /* encounter box: Hide sits beside the rating instead of on a line of its own */
+  .enc-top .btn{order:2}
+  .enc-top > .small{order:3;flex-basis:100%}
   .search{display:none}
   .search-open{display:block;margin-left:auto;padding:.35rem}
   .top.searching .search{display:flex;align-items:center;gap:.3rem;position:absolute;inset:.4rem var(--gutter) auto;max-width:none;margin:0;z-index:2;background:var(--bg)}
@@ -805,6 +824,11 @@ legend{font-size:.9rem;color:var(--muted);padding:0 .3rem}
   details.rule summary .t{flex-basis:auto}
   .names-list{columns:1}
   table.party .opt{display:none}
+}
+/* the smallest phones: the campaign name matters more than the app's title */
+@media (max-width:349px){
+  .brand{display:none}
+  .bar{gap:.35rem}
 }
 @media (min-width:900px){
   :root{--notes-w:clamp(300px,24vw,440px)}
@@ -835,8 +859,8 @@ legend{font-size:.9rem;color:var(--muted);padding:0 .3rem}
     </div>
     <button class="icon-btn search-open" data-act="search-open" aria-label="Search everything"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <button class="drive-pill" id="drive-pill" data-act="drive-pill" hidden><span class="dot" aria-hidden="true"></span><span class="lbl"></span></button>
-    <button class="btn" id="notes-btn" data-act="toggle-notes">Notes</button>
-    <button class="icon-btn" id="more-btn" data-act="more" aria-label="More options" style="font-size:1.3rem">⋯</button>
+    <button class="btn notes-btn" id="notes-btn" data-act="toggle-notes" title="Notes"><svg class="ic nb-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg><span class="nb-txt">Notes</span></button>
+    <button class="icon-btn more-btn" id="more-btn" data-act="more" aria-label="More options" style="font-size:1.3rem">⋯</button>
   </div>
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="campaign" aria-selected="true">Campaign</button>
@@ -2106,7 +2130,6 @@ function renderCombat(){
   renderTurnPanel();
   renderUndo();
   syncWake();
-  fixScaleLabels();
 }
 /* ================= turn panel (wide screens only) =================
    Beside the combat list when there's room: the current creature's stat block, styled like a
@@ -2153,6 +2176,13 @@ function pcBlockHTML(c){
   ${ln('AC',p.ac||c.ac)}${ln('HP',has(p.hp)?p.hp:c.maxHp)}${ln('Passive Perception',p.pp)}${ln('Passive Insight',p.ins)}${ln('Passive Investigation',p.inv)}${ln('Spell save DC',p.dc)}${ln('Darkvision',has(p.dv)&&p.dv!=='0'?p.dv+' ft.':'')}${ln('Languages',p.langs)}
   ${p.notes?`<div class="sbk-rule"></div><p>${esc(p.notes).replace(/\n/g,'<br>')}</p>`:''}</div>`;
 }
+// Notes the app wrote from a stat block repeat what the panel's stat block already shows, so the
+// panel keeps only the lines you added. The rows keep everything, for phones and tablets.
+function ownNotes(c, m){
+  const txt=String(c.notes||''); if(!m) return txt.trim();
+  const auto=new Set(srdNotes(m).split('\n').map(l=>l.trim()).filter(Boolean));
+  return txt.split('\n').filter(l=>l.trim() && !auto.has(l.trim())).join('\n').trim();
+}
 function renderTurnPanel(){
   const panel=$('#panel-combat'), tp=$('#turnp'); if(!tp) return;
   const o=order();
@@ -2175,8 +2205,12 @@ function renderTurnPanel(){
   h+=`</div>`;
   if(shown){
     if(shown.type==='pc') h+=pcBlockHTML(shown);
-    else { const m=srdFor(shown); h+= m ? (shown.srd?'':`<p class="tp-match">Matched to the built-in <b>${esc(m.n)}</b> by name.</p>`)+bookBlockHTML(m) : partialBlockHTML(shown); }
-    if(shown.notes && shown.type!=='pc') h+=`<div class="tp-notes"><h4>Your notes</h4><p>${esc(shown.notes).replace(/\n/g,'<br>')}</p></div>`;
+    else {
+      const m=srdFor(shown);
+      h+= m ? (shown.srd?'':`<p class="tp-match">Matched to the built-in <b>${esc(m.n)}</b> by name.</p>`)+bookBlockHTML(m) : partialBlockHTML(shown);
+      const mine=ownNotes(shown, m);
+      if(mine) h+=`<div class="tp-notes"><h4>Your notes</h4><p>${esc(mine).replace(/\n/g,'<br>')}</p></div>`;
+    }
   }
   tp.innerHTML=h;
   $$('#panel-combat .cbt').forEach(r=>r.classList.toggle('shown', !!shown && shown!==cur && r.dataset.row===shown.id));   // outline only a peeked row
@@ -2555,7 +2589,7 @@ function encounterHTML(){
   const top = `<div class="enc-top">${head}<b class="enc-rate ${rating[1]}">${rating[0]}</b><span class="small">${fmt(xp)} XP <span class="muted">from ${counted.length} monster${counted.length>1?'s':''}, for ${leveled.length} character${leveled.length>1?'s':''} at ${lvTxt}</span></span><button class="btn sm quiet" data-act="enc-toggle" aria-expanded="${!encCollapsed}">${encCollapsed?'Show':'Hide'}</button></div>`;
   if(encCollapsed) return `<div class="enc">${top}</div>`;
   const bar = `<div class="enc-bar" role="img" aria-label="${fmt(xp)} XP: ${rating[0]}. Budgets: Low ${fmt(b[0])}, Moderate ${fmt(b[1])}, High ${fmt(b[2])}."><i class="z lo" style="width:${pct(b[0])}"></i><i class="z mo" style="width:${pct(b[1]-b[0])}"></i><i class="z hi" style="width:${pct(b[2]-b[1])}"></i><i class="z bh" style="flex:1"></i><span class="enc-mark" style="left:${pct(xp)}"></span></div>
-    <div class="enc-scale"><span style="left:${pct(b[0])}">Low ${fmt(b[0])}</span><span style="left:${pct(b[1])}">Moderate ${fmt(b[1])}</span><span style="left:${pct(b[2])}">High ${fmt(b[2])}</span></div>`;
+    <div class="enc-key"><span><i class="k lo"></i>Low ${fmt(b[0])}</span><span><i class="k mo"></i>Moderate ${fmt(b[1])}</span><span><i class="k hi"></i>High ${fmt(b[2])}</span></div>`;
   return `<div class="enc">${top}${bar}${notes.length?`<ul class="enc-notes">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}</div>`;
 }
 
@@ -3034,11 +3068,6 @@ function surpriseHTML(){
   const all=L.every(c=>c.surprised), names=Object.keys(groups);
   return `<div class="surp"><span class="surp-k">Surprised?</span><button class="btn sm ${all?'on':''}" data-act="surp-all" aria-pressed="${all}">${all?'✓ All monsters surprised':'Monsters surprised'}</button>${names.length>1?names.map(n=>`<button class="chip surp-g" data-act="surp-g" data-v="${esc(n)}" aria-pressed="${groups[n].every(c=>c.surprised)}">${esc(n)}${groups[n].length>1?' ×'+groups[n].length:''}</button>`).join(''):''}<span class="muted small surp-help">Surprised monsters use the lower of the two initiative dice already rolled (disadvantage). Use the toggle on a monster’s row to set just that one. Locks when combat starts.</span></div>`;
 }
-function fixScaleLabels(){
-  $$('.enc-scale').forEach(sc=>{ const L=[...sc.querySelectorAll('span')]; L.forEach(x=>x.classList.remove('alt')); sc.classList.remove('two');
-    let prev=null; L.forEach(x=>{ const r=x.getBoundingClientRect(); if(prev && r.left < prev.right+6){ x.classList.add('alt'); sc.classList.add('two'); } else prev=r; }); });
-}
-window.addEventListener('resize', ()=>{ clearTimeout(fixScaleLabels._t); fixScaleLabels._t=setTimeout(fixScaleLabels,120); });
 function initTitle(c){
   if(!c.initDice) return '';
   const b=num(c.initBonus), used=c.surprised?Math.min(...c.initDice):c.initDice[0];

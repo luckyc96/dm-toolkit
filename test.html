@@ -828,6 +828,34 @@ const TESTS=[
      app("C().active=false; C().list=[]; C().turnId=null; commit(); renderCombat();");
    } finally { frame.style.width=''; frame.style.height=''; await wait(150); }
  }],
+ ['Fit and finish: phone header, difficulty legend, no doubled notes', async()=>{
+   const setW=async w=>{ frame.style.width=w; await wait(250); };
+   try{
+     // phone header: one row, nothing past the edge, the campaign name keeps room
+     app("S.name='The Sundering of Corrimar'; commit(); renderAll();");
+     for(const w of [402,360,320]){
+       await setW(w+'px');
+       const more=el('#more-btn').getBoundingClientRect(), camp=el('#camp-btn').getBoundingClientRect();
+       expect(D.documentElement.scrollWidth<=w && more.right<=w-4, `At ${w}px the header runs past the screen edge`);
+       expect(camp.width>=80, `At ${w}px the campaign button is squeezed to ${Math.round(camp.width)}px`);
+       expect(el('.bar').getBoundingClientRect().height<60, `At ${w}px the header wraps`);
+     }
+     // difficulty legend never overlaps, even for a huge fight
+     await setW('1920px'); frame.style.height='1000px';
+     await click('[data-tab=combat]');
+     app("C().active=false; C().list=[]; S.party=S.party.length?S.party:[{id:'tq1',name:'A',level:5},{id:'tq2',name:'B',level:5}]; const m=SRD_BY['Ogre']; for(let i=0;i<20;i++) C().list.push(newCombatant({name:'Ogre', srd:'Ogre', hp:m.hp, maxHp:m.hp, cr:m.cr, init:8})); addParty(); commit(); renderCombat();");
+     const ks=[...D.querySelectorAll('.enc-key span')].map(x=>x.getBoundingClientRect());
+     expect(ks.length===3 && ks.every((r,i)=>i===0 || r.left>=ks[i-1].right || r.top>=ks[i-1].bottom), 'The Low/Moderate/High labels overlap');
+     // turn panel: notes the app wrote from the stat block aren’t repeated under it
+     await setW('2400px');
+     app("C().list=[]; const g=SRD_BY['Goblin Warrior']; C().list.push(newCombatant({name:'Goblin Warrior', srd:'Goblin Warrior', hp:10, maxHp:10, init:12, notes:srdNotes(g)}), newCombatant({name:'Goblin Boss', srd:'Goblin Warrior', hp:10, maxHp:10, init:11, notes:srdNotes(g)+'\\nHas the key.'})); commit(); renderCombat(); startCombat();");
+     expect(D.querySelector('#turnp .sbk-ab') && !D.querySelector('#turnp .tp-notes'), 'Notes copied from the stat block should not repeat under it');
+     await click('[data-act=next-turn]');
+     const tn=D.querySelector('#turnp .tp-notes');
+     expect(tn && /Has the key/.test(tn.textContent) && !/to hit/.test(tn.textContent), `Only notes you added should show under the stat block (panel shows ${D.querySelector('#turnp .tp-name')?.textContent}; notes: ${JSON.stringify(app("C().list.map(c=>c.name+': '+(c.notes||'').slice(-30))"))})`);
+     app("C().active=false; C().list=[]; S.party=S.party.filter(p=>!/^tq/.test(p.id)); commit(); renderCombat();");
+   } finally { frame.style.width=''; frame.style.height=''; await wait(150); }
+ }],
  ['Customize and the tour', async()=>{
    await click('[data-act=more]'); await click('[data-menu=look]'); await click('[data-pal=tide]'); await click('[data-act=lk-save]');
    expect(app('(S.look||G.look||{}).palette')==='tide', 'Look wasn’t saved');
