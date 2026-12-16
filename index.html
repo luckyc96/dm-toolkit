@@ -3307,17 +3307,41 @@ function jumpTo(id){
 // Side menu: open (icons + names) or closed (icons only), remembered on each device.
 let railOpen = (()=>{ try{ return localStorage.getItem('dmmt.railOpen')!=='0'; }catch(e){ return true; } })();
 function setRail(open){ railOpen=open; if(!SANDBOX) try{ localStorage.setItem('dmmt.railOpen', open?'1':'0'); }catch(e){} renderCampaign(); }
-// Light up the section you're reading.
+// Light up the section you're reading, or the one you just picked in the side menu.
+// A pick holds until you scroll yourself (wheel, touch or keys), so it works on pages too short to scroll.
+let railPick=null;
+const topLine=()=>(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h'))||96);
 function updRail(){
   if(tab!=='campaign') return;
-  const items=$$('.crail-it'); if(!items.length) return;
-  const line=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-h'))||96)+60;
+  const items=$$('.crail-it[data-id]'); if(!items.length) return;
   let cur=null;
-  $$('#panel-campaign .csec').forEach(sec=>{ if(sec.getBoundingClientRect().top<=line) cur=sec.id; });
-  if(!cur){ const first=$('#panel-campaign .csec'); cur=first&&first.id; }
-  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4){ const all=$$('#panel-campaign .csec'); if(all.length) cur=all[all.length-1].id; }
+  if(railPick && document.getElementById(railPick)) cur=railPick;
+  else {
+    const line=topLine()+60;
+    $$('#panel-campaign .csec').forEach(sec=>{ if(sec.getBoundingClientRect().top<=line) cur=sec.id; });
+    if(!cur){ const first=$('#panel-campaign .csec'); cur=first&&first.id; }
+    const scrolls = document.documentElement.scrollHeight > innerHeight+4;
+    if(scrolls && innerHeight+scrollY>=document.documentElement.scrollHeight-4){ const all=$$('#panel-campaign .csec'); if(all.length) cur=all[all.length-1].id; }
+  }
   items.forEach(b=>b.setAttribute('aria-current', b.dataset.id===cur?'true':'false'));
 }
+// Side-menu click: go to the section and open it. Clicking the lit section again, while its heading
+// is on screen, folds it, like the arrow beside the heading.
+function railGo(id){
+  const sec=document.getElementById(id); if(!sec) return;
+  const fd=sec.querySelector('details.fold');
+  const btn=$(`.crail-it[data-id="${id}"]`);
+  const lit=btn && btn.getAttribute('aria-current')==='true';
+  const top=sec.getBoundingClientRect().top;
+  const onScreen= top>=topLine()-8 && top<innerHeight-40;
+  railPick=id;
+  if(lit && onScreen && fd && fd.open){ fd.open=false; updRail(); return; }
+  jumpTo(id); updRail();
+}
+const dropPick=()=>{ if(railPick){ railPick=null; updRail(); } };
+addEventListener('wheel', dropPick, {passive:true});
+addEventListener('touchmove', dropPick, {passive:true});
+addEventListener('keydown', e=>{ if(['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key) && !e.target.closest('input,textarea,select,[contenteditable]')) dropPick(); });
 let railRaf=0;
 addEventListener('scroll', ()=>{ if(!railRaf) railRaf=requestAnimationFrame(()=>{ railRaf=0; updRail(); }); }, {passive:true});
 // Pin buttons show whether their item is pinned.
@@ -3382,7 +3406,7 @@ function renderCampaign(){
     panel.innerHTML=h; return;
   }
   const filtering = !!(campQ.trim()||campTag);
-  const rail=`<nav class="crail" aria-label="Campaign sections"><button class="crail-it crail-tog" data-act="cx-rail" aria-expanded="${railOpen}" title="${railOpen?'Show icons only':'Show section names'}" aria-label="${railOpen?'Show icons only':'Show section names'}">${icon('chevron')}<span class="lbl">Sections</span></button>${secs.map(s=>`<button class="crail-it" data-act="jump" data-id="cs-${s.id}" title="${esc(s.title)}" aria-label="${esc(s.title)}">${icon(secIcon(s))}<span class="lbl">${esc(s.title)}</span></button>`).join('')}</nav>`;
+  const rail=`<nav class="crail" aria-label="Campaign sections"><button class="crail-it crail-tog" data-act="cx-rail" aria-expanded="${railOpen}" title="${railOpen?'Show icons only':'Show section names'}" aria-label="${railOpen?'Show icons only':'Show section names'}">${icon('chevron')}<span class="lbl">Sections</span></button>${secs.map(s=>`<button class="crail-it" data-act="cx-railgo" data-id="cs-${s.id}" title="${esc(s.title)}" aria-label="${esc(s.title)}">${icon(secIcon(s))}<span class="lbl">${esc(s.title)}</span></button>`).join('')}</nav>`;
   h = `<div class="camp-wrap ${railOpen?'rail-open':''}">${rail}<div class="camp-main">` + h;
   secs.forEach((s,i)=>{
     let inner='', shown=0;
@@ -3547,6 +3571,7 @@ function campAct(act, el, e){
     case 'cx-evadd': { if(!s) break; const inp=$('#cal-ev-'+s.id); const t=inp&&inp.value.trim(); if(!t) break; s.cal.events.push({id:uid(), day:s.cal.day, text:t}); commit(); renderCampaign(); $('#cal-ev-'+s.id)?.focus(); break; }
     case 'cx-evdel': if(s){ s.cal.events=s.cal.events.filter(x=>x.id!==el.dataset.id); commit(); renderCampaign(); } break;
     case 'cx-rail': setRail(!railOpen); break;
+    case 'cx-railgo': railGo(el.dataset.id); break;
     case 'cx-sections': sectionsMenu(el); break;
     case 'cx-secmenu': {
       if(!s) break; const i=S.sections.indexOf(s);

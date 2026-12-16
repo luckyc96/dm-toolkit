@@ -732,7 +732,22 @@ const TESTS=[
      await click('[data-act=cx-rail]');
      expect(!el('.camp-wrap').classList.contains('rail-open') && W.getComputedStyle(el('.crail-it[data-id] .lbl')).display==='none', 'The closed side menu should show icons only');
      await click('[data-act=cx-rail]');
-     // jump
+     // short page: nothing picked lights the first section, not the last
+     frame.style.height='900px'; await wait(150);
+     W.scrollTo(0,0); await wait(50);
+     app("railPick=null; updRail();");
+     const sh=D.documentElement.scrollHeight, ih=W.innerHeight;
+     expect(el('.crail-it[data-id="cs-t-j"]').getAttribute('aria-current')==='true', `On a page that doesn’t scroll, the first section should be lit, not the last (page ${sh}px, window ${ih}px, lit: ${el('.crail-it[aria-current=true]')?.dataset.id})`);
+     // a click lights the section and opens it; a second click folds it; a third opens it again
+     const fold=()=>D.querySelector('#cs-t-g details.fold');
+     fold().open=false;
+     await click('.crail-it[data-id="cs-t-g"]'); await wait(50);
+     expect(el('.crail-it[data-id="cs-t-g"]').getAttribute('aria-current')==='true', 'Clicking a section in the side menu should light it');
+     expect(fold().open, 'Clicking a section in the side menu should open it');
+     await click('.crail-it[data-id="cs-t-g"]'); await wait(50);
+     expect(!fold().open, 'Clicking the lit section again should fold it');
+     await click('.crail-it[data-id="cs-t-g"]'); await wait(50);
+     expect(fold().open, 'Clicking a folded section should open it again');
      await click('.crail-it[data-id="cs-t-h"]');
      // change an icon, then go back to guessing
      await click('[data-act=cx-secmenu][data-sec=t-g]'); await click('[data-menu=s-icon]'); await click('[data-menu=ic-castle]');
@@ -754,7 +769,7 @@ const TESTS=[
      await click('[data-act=cx-sections]');
      expect(D.querySelectorAll('#menu [data-menu^=sj-]').length===4, 'The Sections list is missing sections');
      await click('#menu [data-menu="sj-t-x"]');
-   } finally { app("S.sections="+keep+"; commit(); renderCampaign();"); frame.style.width=''; await wait(150); }
+   } finally { app("S.sections="+keep+"; railPick=null; commit(); renderCampaign();"); frame.style.width=''; frame.style.height=''; await wait(150); }
  }],
  ['Customize and the tour', async()=>{
    await click('[data-act=more]'); await click('[data-menu=look]'); await click('[data-pal=tide]'); await click('[data-act=lk-save]');
