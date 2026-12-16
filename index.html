@@ -280,7 +280,7 @@ a.btn{color:inherit;text-decoration:none}
    .jump   "jump to a section" links (Travel, Social)
    .seg    picking a value for one thing (an NPC's attitude, a quest's status) */
 .chips{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
-.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.3rem .75rem .14rem;   /* Alegreya Sans sits high in its line box; the extra top padding centers the letters */
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:calc(.22rem + var(--pill-nudge,0em)) .75rem calc(.22rem - var(--pill-nudge,0em));   /* nudge set per font in BODY_FONTS */
   cursor:pointer;font:inherit;font-size:.88rem;font-weight:500;color:var(--muted);line-height:1.25}
 .chips button:hover{border-color:var(--brass);color:var(--ink)}
 .chips button[aria-pressed=true],.chips button[aria-selected=true]{background:color-mix(in srgb,var(--brass) 15%,var(--surface));border-color:var(--brass);color:var(--ink);font-weight:700}
@@ -1486,15 +1486,17 @@ const HEAD_FONTS=[
  ['Libre Baskerville','Libre+Baskerville:wght@400;700','"Libre Baskerville",Baskerville,Georgia,serif','Classic book type'],
  ['Alegreya Sans','Alegreya+Sans:wght@500;700','"Alegreya Sans","Gill Sans",system-ui,sans-serif','Clean, no serifs']
 ];
+// [name, Google Fonts query, CSS stack, description, pill nudge]. The nudge moves pill text down (or up, if
+// negative) so each font's letters sit centered; measured per font, since every font sits differently in its line.
 const BODY_FONTS=[
- ['Alegreya Sans','Alegreya+Sans:wght@400;500;700','"Alegreya Sans","Gill Sans","Trebuchet MS",system-ui,sans-serif','Warm, the default'],
- ['Atkinson Hyperlegible','Atkinson+Hyperlegible:wght@400;700','"Atkinson Hyperlegible",system-ui,sans-serif','Built for easy reading'],
- ['Source Sans 3','Source+Sans+3:wght@400;500;700','"Source Sans 3","Segoe UI",system-ui,sans-serif','Neutral and clear'],
- ['Lato','Lato:wght@400;700','"Lato","Segoe UI",system-ui,sans-serif','Friendly, rounded'],
- ['Nunito Sans','Nunito+Sans:wght@400;600;700','"Nunito Sans",system-ui,sans-serif','Soft and open'],
- ['Open Sans','Open+Sans:wght@400;500;700','"Open Sans","Segoe UI",system-ui,sans-serif','Plain workhorse'],
- ['Lora','Lora:wght@400;500;700','"Lora",Georgia,serif','A serif for body text'],
- ['Alegreya','Alegreya:wght@400;500;700','"Alegreya",Georgia,serif','Bookish serif throughout']
+ ['Alegreya Sans','Alegreya+Sans:wght@400;500;700','"Alegreya Sans","Gill Sans","Trebuchet MS",system-ui,sans-serif','Warm, the default','.089em'],
+ ['Atkinson Hyperlegible','Atkinson+Hyperlegible:wght@400;700','"Atkinson Hyperlegible",system-ui,sans-serif','Built for easy reading','.013em'],
+ ['Source Sans 3','Source+Sans+3:wght@400;500;700','"Source Sans 3","Segoe UI",system-ui,sans-serif','Neutral and clear','.095em'],
+ ['Lato','Lato:wght@400;700','"Lato","Segoe UI",system-ui,sans-serif','Friendly, rounded','0em'],
+ ['Nunito Sans','Nunito+Sans:wght@400;600;700','"Nunito Sans",system-ui,sans-serif','Soft and open','.027em'],
+ ['Open Sans','Open+Sans:wght@400;500;700','"Open Sans","Segoe UI",system-ui,sans-serif','Plain workhorse','-.020em'],
+ ['Lora','Lora:wght@400;500;700','"Lora",Georgia,serif','A serif for body text','.049em'],
+ ['Alegreya','Alegreya:wght@400;500;700','"Alegreya",Georgia,serif','Bookish serif throughout','.036em']
 ];
 const SIZES={small:'93.75%', normal:'100%', large:'112.5%'};
 const DEFAULT_LOOK={palette:'felt', accent:null, head:'Alegreya', body:'Alegreya Sans', size:'normal'};
@@ -1522,6 +1524,7 @@ function applyLook(look){
   const hf=loadFont(HEAD_FONTS, look.head)||HEAD_FONTS[0], bf=loadFont(BODY_FONTS, look.body)||BODY_FONTS[0];
   document.documentElement.style.setProperty('--font-head', hf[2]);
   document.documentElement.style.setProperty('--font-body', bf[2]);
+  document.documentElement.style.setProperty('--pill-nudge', bf[4]||'0em');
   document.documentElement.style.fontSize = SIZES[look.size] || '100%';
   const meta=document.querySelector('meta[name=theme-color]'); if(meta) meta.remove();
 }
