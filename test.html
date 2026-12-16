@@ -715,6 +715,47 @@ const TESTS=[
      app("C().list=[]; commit(); renderCombat();");
    } finally { frame.style.width=''; await wait(150); }
  }],
+ ['Campaign: side menu, section icons, pin and edit icons', async()=>{
+   const setW=async w=>{ frame.style.width=w; await wait(200); };
+   const keep=app('JSON.stringify(S.sections)');
+   try{
+     await setW('1400px');
+     app("S.sections=[{id:'t-j',type:'journal',title:'Journal',items:[]},{id:'t-g',type:'cards',title:'Gods',tag:'god',items:[{id:'t-g1',title:'Aurelion',text:'Sun god',tags:['war']}]},{id:'t-h',type:'cards',title:'House rules',tag:'house rule',items:[]},{id:'t-x',type:'cards',title:'Odds and ends',items:[]}]; commit();");
+     await click('[data-tab=campaign]');
+     // icons are guessed from names
+     expect(app("secIcon(S.sections[1])")==='sun' && app("secIcon(S.sections[2])")==='scale' && app("secIcon(S.sections[0])")==='book', 'Section icons weren’t guessed from their names');
+     expect(D.querySelectorAll('.crail-it[data-id]').length===4, 'The side menu should list every section');
+     // open/closed
+     const wasOpen=app('railOpen');
+     if(!wasOpen) await click('[data-act=cx-rail]');
+     expect(el('.camp-wrap').classList.contains('rail-open') && W.getComputedStyle(el('.crail-it[data-id] .lbl')).display!=='none', 'The open side menu should show section names');
+     await click('[data-act=cx-rail]');
+     expect(!el('.camp-wrap').classList.contains('rail-open') && W.getComputedStyle(el('.crail-it[data-id] .lbl')).display==='none', 'The closed side menu should show icons only');
+     await click('[data-act=cx-rail]');
+     // jump
+     await click('.crail-it[data-id="cs-t-h"]');
+     // change an icon, then go back to guessing
+     await click('[data-act=cx-secmenu][data-sec=t-g]'); await click('[data-menu=s-icon]'); await click('[data-menu=ic-castle]');
+     expect(app("S.sections[1].icon")==='castle', 'Picking an icon didn’t stick');
+     await click('[data-act=cx-secmenu][data-sec=t-g]'); await click('[data-menu=s-icon]'); await click('[data-menu=ic-auto]');
+     expect(!app("S.sections[1].icon") && app("secIcon(S.sections[1])")==='sun', 'Guess from the name didn’t clear the chosen icon');
+     // cards: section tag is implied, extra tags show; pin and edit are icons
+     const card=el('#cs-t-g .ccard');
+     const chips=[...card.querySelectorAll('.tag')].map(t=>t.textContent);
+     expect(chips.includes('war') && !chips.includes('god'), 'Cards should show only their extra tags, not the section’s own');
+     const pb=card.querySelector('.pin-btn');
+     expect(pb && pb.querySelector('svg') && card.querySelector('[data-act=cx-edit] svg'), 'Pin and Edit should be icon buttons');
+     await click(pb); await wait(50);
+     expect(app("G.pins.includes('c:t-g1')") && D.querySelector('#cs-t-g .pin-btn').classList.contains('on'), 'A pinned card’s thumbtack should fill in');
+     app("G.pins=G.pins.filter(x=>x!=='c:t-g1'); commit(); renderPins();");
+     // phone: a Sections button replaces the side menu
+     await setW('390px');
+     expect(W.getComputedStyle(el('.crail')).display==='none' && W.getComputedStyle(el('[data-act=cx-sections]')).display!=='none', 'On a phone the side menu should become a Sections button');
+     await click('[data-act=cx-sections]');
+     expect(D.querySelectorAll('#menu [data-menu^=sj-]').length===4, 'The Sections list is missing sections');
+     await click('#menu [data-menu="sj-t-x"]');
+   } finally { app("S.sections="+keep+"; commit(); renderCampaign();"); frame.style.width=''; await wait(150); }
+ }],
  ['Customize and the tour', async()=>{
    await click('[data-act=more]'); await click('[data-menu=look]'); await click('[data-pal=tide]'); await click('[data-act=lk-save]');
    expect(app('(S.look||G.look||{}).palette')==='tide', 'Look wasn’t saved');
