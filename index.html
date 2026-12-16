@@ -20,7 +20,7 @@
 :root{
   color-scheme: light;
   --bg:#E9ECE4; --surface:#F6F7F2; --surface-2:#DEE3D6; --line:#C2CAB9; --ink:#1E2921; --muted:#56635A;
-  --brass:#8A6A1F; --on-brass:#FFF8E6; --blood:#A8322D; --heal:#2B7A4B; --arcane:#3B58A3; --shadow:0 6px 24px rgba(20,30,22,.18);
+  --brass:#8A6A1F; --on-brass:#FFF8E6; --blood:#A8322D; --heal:#236B40; --arcane:#3B58A3; --shadow:0 6px 24px rgba(20,30,22,.18);
   --font-head:"Alegreya",Georgia,"Times New Roman",serif; --font-body:"Alegreya Sans","Gill Sans","Trebuchet MS",system-ui,sans-serif;
   /* layout: one set of widths for every screen size */
   --gutter:clamp(.75rem, 1.8vw, 2rem);   /* page edge padding: tight on phones, roomier on big screens */
@@ -38,13 +38,13 @@
   :root:not([data-theme="light"]){
     color-scheme: dark;
     --bg:#142019; --surface:#1B2920; --surface-2:#243529; --line:#34493B; --ink:#E7E3D4; --muted:#9DA99B;
-    --brass:#CDA54B; --on-brass:#1B1606; --blood:#E06A5F; --heal:#72C28E; --arcane:#93AAE6; --shadow:0 8px 28px rgba(0,0,0,.45);
+    --brass:#CDA54B; --on-brass:#1B1606; --blood:#EB7A6F; --heal:#72C28E; --arcane:#93AAE6; --shadow:0 8px 28px rgba(0,0,0,.45);
   }
 }
 :root[data-theme="dark"]{
   color-scheme: dark;
   --bg:#142019; --surface:#1B2920; --surface-2:#243529; --line:#34493B; --ink:#E7E3D4; --muted:#9DA99B;
-  --brass:#CDA54B; --on-brass:#1B1606; --blood:#E06A5F; --heal:#72C28E; --arcane:#93AAE6; --shadow:0 8px 28px rgba(0,0,0,.45);
+  --brass:#CDA54B; --on-brass:#1B1606; --blood:#EB7A6F; --heal:#72C28E; --arcane:#93AAE6; --shadow:0 8px 28px rgba(0,0,0,.45);
 }
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -228,10 +228,16 @@ a.btn{color:inherit;text-decoration:none}
 .cond-grid{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.3rem}
 .cond-grid button{border:1px solid var(--arcane);color:var(--arcane);background:transparent;border-radius:999px;padding:.2rem .75rem;cursor:pointer;font-weight:500}
 .cond-grid button:hover{background:color-mix(in srgb,var(--arcane) 12%,transparent)}
-.rule-cats{display:flex;flex-wrap:wrap;gap:.3rem;margin:.6rem 0 .4rem}
-.rule-cats button{border:1px solid var(--line);background:none;border-radius:999px;padding:.15rem .65rem;cursor:pointer;font-size:.88rem;color:var(--muted)}
-.rule-cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-details.rule{border-bottom:1px solid var(--line);padding:.15rem 0;max-width:var(--w-list)}
+/* Three kinds of in-page controls, each with one look:
+   .chips  filters and view switches (Rules categories, Generate, NPC filter, Notes, Journal order)
+   .jump   "jump to a section" links (Travel, Social)
+   .seg    picking a value for one thing (an NPC's attitude, a quest's status) */
+.chips{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.22rem .75rem;cursor:pointer;font:inherit;font-size:.88rem;font-weight:500;color:var(--muted);line-height:1.25}
+.chips button:hover{border-color:var(--brass);color:var(--ink)}
+.chips button[aria-pressed=true],.chips button[aria-selected=true]{background:color-mix(in srgb,var(--brass) 15%,var(--surface));border-color:var(--brass);color:var(--ink);font-weight:700}
+.rule-cats{margin:.6rem 0 .4rem}
+details.rule{border-bottom:1px solid var(--line);padding:.15rem 0;max-width:60rem}
 details.rule summary{display:flex;gap:.6rem;align-items:baseline;cursor:pointer;padding:.35rem 0;list-style:none}
 details.rule summary::-webkit-details-marker{display:none}
 details.rule summary .t{font-weight:700;flex:0 0 12.5rem}
@@ -245,9 +251,11 @@ table.ref th,table.ref td{border-bottom:1px solid var(--line);padding:.18rem .55
 .scroll-x{overflow-x:auto;max-width:100%}
 
 /* travel */
-.jump{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.4rem}
-.jump button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.2rem .75rem;cursor:pointer;font-size:.9rem}
-.jump button:hover{border-color:var(--brass)}
+.jump{display:flex;flex-wrap:wrap;gap:.25rem 1.2rem;align-items:baseline;margin-bottom:.5rem}
+.jump::before{content:"Jump to";color:var(--muted);font-size:.85rem}
+.jump button{border:none;background:none;padding:.15rem 0;cursor:pointer;font:inherit;font-size:.92rem;color:var(--ink);border-bottom:1px solid transparent}
+.jump button::before{content:"↓";color:var(--brass);margin-right:.3rem;font-weight:700}
+.jump button:hover{border-bottom-color:var(--brass)}
 .tsec{scroll-margin-top:calc(var(--top-h) + .8rem);margin-top:1.4rem}
 /* campaign side menu: icons, with names when open */
 .camp-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.1rem;align-items:start}
@@ -283,6 +291,9 @@ table.ref th,table.ref td{border-bottom:1px solid var(--line);padding:.18rem .55
 .cic{padding:.3rem;display:inline-grid;place-items:center}
 .cic .ic{width:17px;height:17px;display:block}
 .pin-btn.on{color:var(--brass)}
+/* pins sit at the right end of their row or card, everywhere */
+.ob-head > .pin-btn,.ob-head > .cbtns,.att-head > .pin-btn{margin-left:auto}
+details.rule summary .pin-btn,details summary > .pin-btn{align-self:center;flex:none;margin-left:auto}
 .pin-btn.on .ic{fill:currentColor}
 #menu .ic-grid{display:grid;grid-template-columns:repeat(5,36px);gap:4px;padding:.2rem .5rem .45rem}
 #menu .icp{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:6px;color:var(--ink)}
@@ -629,11 +640,13 @@ table.imp-t select{max-width:100%}
 .log-entry textarea{width:100%;background:var(--surface)}
 .log-actions{display:flex;justify-content:space-between;gap:.4rem;margin-top:.3rem}
 /* collapsible sections */
-details.fold > summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+details.fold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.3rem}
 details.fold > summary::-webkit-details-marker{display:none}
-details.fold > summary h2{margin-bottom:.3rem}
+details.fold > summary h2{margin-bottom:0}
 details.fold > summary::before{content:"";width:.55rem;height:.55rem;border-right:2px solid var(--brass);border-bottom:2px solid var(--brass);transform:rotate(-45deg);align-self:center;transition:transform .15s;flex:none}
-details.fold[open] > summary::before{transform:rotate(45deg)}
+details.fold[open] > summary::before{transform:translateY(-4px) rotate(45deg)}
+details.fold:not([open]) > summary::before{transform:translateY(-2px) rotate(-45deg)}
+details.fold > summary .sec-ic{transform:translateY(-2px)}
 details.fold .fold-hint{color:var(--muted);font-size:.88rem}
 details.fold[open] .fold-hint{display:none}
 details.fold > summary:hover h2{color:var(--brass)}
@@ -674,15 +687,13 @@ table.party td{padding:.4rem .45rem;border-bottom:1px solid var(--line);vertical
 table.party td.n{text-align:center}
 table.party .pname{font-family:var(--font-head);font-weight:700;font-size:1.02rem}
 table.party .sub{font-size:.82rem;color:var(--muted)}
-td.best{color:var(--brass);font-weight:700}
+td.best,.best-key{color:var(--brass);font-weight:700}
 td.hit{background:color-mix(in srgb,var(--heal) 16%,transparent);font-weight:700}
 tr.detail td{background:var(--surface);font-size:.88rem}
 .saves{display:flex;flex-wrap:wrap;gap:.2rem .9rem}
 
 /* generators */
-.gen-pick{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.7rem}
-.gen-pick button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:.35rem .8rem;cursor:pointer;font-weight:500}
-.gen-pick button[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 -3px 0 var(--brass)}
+.gen-pick{margin-bottom:.7rem}
 .gen-opts{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin-bottom:.7rem}
 .result{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;max-width:62ch}
 .result h3{margin:0 0 .3rem;font-size:1.3rem}
@@ -737,6 +748,9 @@ legend{font-size:.9rem;color:var(--muted);padding:0 .3rem}
    wide    900+      notes sit beside the page instead of covering it
    x-wide  1800+     big monitor or TV: a little more room at the edges */
 .b-short{display:none}
+.kbd-hint{display:none;position:absolute;right:.55rem;top:50%;transform:translateY(-50%);font:600 .75rem/1 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:.15rem .4rem;background:var(--surface);pointer-events:none}
+@media (hover:hover) and (pointer:fine){ .kbd-hint{display:block} .search input{padding-right:2.2rem} }
+.search input:focus ~ .kbd-hint, .search input:not(:placeholder-shown) ~ .kbd-hint{display:none}
 .search-open,.search-close{display:none}
 .search-open svg{width:18px;height:18px;display:block}
 @media (max-width:640px){
@@ -778,7 +792,8 @@ legend{font-size:.9rem;color:var(--muted);padding:0 .3rem}
     <button class="camp-btn" id="camp-btn" data-act="camp-menu" aria-haspopup="menu"><span class="camp-name"></span><span aria-hidden="true" class="caret"></span></button>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search everything (press /)" autocomplete="off" aria-label="Search everything: rules, monsters, campaign notes, journal, party" aria-controls="results">
+      <input id="q" type="search" placeholder="Search everything" autocomplete="off" aria-label="Search everything: rules, monsters, campaign notes, journal, party" aria-controls="results">
+      <kbd class="kbd-hint" aria-hidden="true" title="Press / to search">/</kbd>
       <div id="results" class="results" role="listbox" hidden></div>
       <button class="icon-btn search-close" data-act="search-close" aria-label="Close search">×</button>
     </div>
@@ -812,7 +827,7 @@ legend{font-size:.9rem;color:var(--muted);padding:0 .3rem}
 
 <aside id="notes" aria-label="Session notes">
   <header><h2 style="margin:0">Notes</h2><button class="icon-btn" data-act="toggle-notes" aria-label="Close notes" style="font-size:1.3rem">×</button></header>
-  <div class="seg ntabs" role="tablist"><button data-act="ntab" data-id="scratch" aria-pressed="true">Scratchpad</button><button data-act="ntab" data-id="log" aria-pressed="false">Session log</button></div>
+  <div class="chips ntabs" role="tablist"><button data-act="ntab" data-id="scratch" aria-pressed="true">Scratchpad</button><button data-act="ntab" data-id="log" aria-pressed="false">Session log</button></div>
   <div id="n-scratch" class="npane">
     <div id="scratch-rte"></div>
     <div class="saved-list" id="saved-list"></div>
@@ -1377,7 +1392,7 @@ applyTheme(theme);
 
 
 /* ================= customize: colors, fonts, size ================= */
-const BASE_DARK={blood:'#E06A5F', heal:'#72C28E', arcane:'#93AAE6'}, BASE_LIGHT={blood:'#A8322D', heal:'#2B7A4B', arcane:'#3B58A3'};
+const BASE_DARK={blood:'#EB7A6F', heal:'#72C28E', arcane:'#93AAE6'}, BASE_LIGHT={blood:'#A8322D', heal:'#236B40', arcane:'#3B58A3'};
 const PALETTES=[
  {id:'felt', name:'Felt & Brass', light:{bg:'#E9ECE4',surface:'#F6F7F2',surface2:'#DEE3D6',line:'#C2CAB9',ink:'#1E2921',muted:'#56635A',accent:'#8A6A1F'}, dark:{bg:'#142019',surface:'#1B2920',surface2:'#243529',line:'#34493B',ink:'#E7E3D4',muted:'#9DA99B',accent:'#CDA54B'}},
  {id:'amethyst', name:'Amethyst & Silver', light:{bg:'#ECE9F1',surface:'#F8F6FB',surface2:'#E0DAE9',line:'#C7BED6',ink:'#221A2E',muted:'#5E5470',accent:'#6B3FB8',arcane:'#1F7A80'}, dark:{bg:'#1A1524',surface:'#221B30',surface2:'#2C233E',line:'#3E3256',ink:'#ECE7F4',muted:'#A89EBB',accent:'#B99CF2',arcane:'#6CC5CC'}},
@@ -2461,7 +2476,7 @@ function renderParty(){
   $('#party-count').textContent=S.party.length;
   const P=S.party;
   let h=`<div class="party-tools"><button class="btn primary" data-act="add-pc">Add a character</button>`;
-  if(P.length) h+=`<label style="max-width:12rem">Check passives against DC <input type="number" id="party-dc" value="${esc(partyDC)}" placeholder="e.g. 14"></label><span class="muted small" style="padding-bottom:.4rem">${has(partyDC)?'Highlighted: passive meets or beats the DC.':'Brass marks the party’s best.'}</span>`;
+  if(P.length) h+=`<label style="max-width:12rem">Check passives against DC <input type="number" id="party-dc" value="${esc(partyDC)}" placeholder="e.g. 14"></label><span class="muted small" style="padding-bottom:.4rem">${has(partyDC)?'Highlighted: passive meets or beats the DC.':'<span class="best-key">Highlighted</span> = the party’s best'}</span>`;
   h+='</div>';
   if(!P.length){ $('#panel-party').innerHTML = h+'<div class="empty"><p>No characters yet.</p><p class="small">Add each player once. Their passives, AC, and saves stay here for secret checks, and one click drops the party into combat.</p></div>'; return; }
   const best = k => Math.max(...P.map(p=>num(p[k],-99)));
@@ -2490,10 +2505,10 @@ let ruleCat='All';
 function renderRules(){
   let h=`<h2>Conditions</h2><p class="muted small" style="margin-top:-.3rem">Hover for a quick look. Click to pin it above the tabs.</p><div class="cond-grid">${CONDS.map(n=>`<button data-tip="${n.toLowerCase()}" data-act="pin" data-id="${n.toLowerCase()}">${n}</button>`).join('')}</div>`;
   const hr=houseRules(); if(ruleCat==='House rules' && !hr.length) ruleCat='All';
-  h+=`<h2 style="margin-top:1.3rem">Rules</h2><div class="rule-cats">${['All',...(hr.length?['House rules']:[]),...RULE_CATS.filter(c=>!['Conditions','Travel','Social'].includes(c))].map(c=>`<button data-act="rule-cat" data-id="${c}" aria-pressed="${c===ruleCat}">${c}</button>`).join('')}</div>`;
-  if(ruleCat==='All'||ruleCat==='House rules') h+=hr.map(({s,it})=>`<details class="rule house"><summary><span class="t">${esc(it.title||'Untitled')}</span><span class="s">${esc(firstLine(it.text))}</span><span class="hr-tag">house rule</span><button class="btn sm quiet" data-act="pin" data-id="c:${it.id}">Pin</button></summary><div class="b">${cardBody(s,it)}<p class="small muted">From ${esc(S.name)}’s ${esc(s.title)} section. Edit it on the Campaign tab.</p></div></details>`).join('');
+  h+=`<h2 style="margin-top:1.3rem">Rules</h2><div class="rule-cats chips" role="group" aria-label="Rule categories">${['All',...(hr.length?['House rules']:[]),...RULE_CATS.filter(c=>!['Conditions','Travel','Social'].includes(c))].map(c=>`<button data-act="rule-cat" data-id="${c}" aria-pressed="${c===ruleCat}">${c}</button>`).join('')}</div>`;
+  if(ruleCat==='All'||ruleCat==='House rules') h+=hr.map(({s,it})=>`<details class="rule house"><summary><span class="t">${esc(it.title||'Untitled')}</span><span class="s">${esc(firstLine(it.text))}</span><span class="hr-tag">house rule</span>${pinBtn('c:'+it.id, it.title)}</summary><div class="b">${cardBody(s,it)}<p class="small muted">From ${esc(S.name)}’s ${esc(s.title)} section. Edit it on the Campaign tab.</p></div></details>`).join('');
   const list = ruleCat==='House rules' ? [] : RULES.filter(r=>!['Conditions','Travel','Social'].includes(r.cat) && (ruleCat==='All'||r.cat===ruleCat));
-  h+=list.map(r=>`<details class="rule"><summary><span class="t">${esc(r.t)}</span><span class="s">${esc(r.s)}</span><button class="btn sm quiet" data-act="pin" data-id="${r.id}">Pin</button></summary><div class="b">${ruleCat==='All'?`<div class="cat">${esc(r.cat)}</div>`:''}${r.b}</div></details>`).join('');
+  h+=list.map(r=>`<details class="rule"><summary><span class="t">${esc(r.t)}</span><span class="s">${esc(r.s)}</span>${pinBtn(r.id, r.t)}</summary><div class="b">${ruleCat==='All'?`<div class="cat">${esc(r.cat)}</div>`:''}${r.b}</div></details>`).join('');
   h+=SRD_NOTE;
   $('#panel-rules').innerHTML=h;
 }
@@ -2509,9 +2524,9 @@ const TRAVEL = [
   ['t-food','Food & lodging',{open:['food-prices'], list:['lifestyle','food-water']}],
   ['t-hear','Hearing',{open:['audible']}]
 ];
-function ruleRow(id){ const r=RULE[id]; return `<details class="rule"><summary><span class="t">${esc(r.t)}</span><span class="s">${esc(r.s)}</span><button class="btn sm quiet" data-act="pin" data-id="${r.id}">Pin</button></summary><div class="b">${r.b}</div></details>`; }
-function openBlock(id, bare){ const r=RULE[id]; return `<div class="open-block">${bare?'':`<div class="ob-head"><h3>${esc(r.t)}</h3><button class="btn sm quiet" data-act="pin" data-id="${r.id}">Pin</button></div>`}${r.b}</div>`; }
-const secHead = (l,pin) => `<div class="ob-head"><h2>${l}</h2>${pin?`<button class="btn sm quiet" data-act="pin" data-id="${pin}">Pin</button>`:''}</div>`;
+function ruleRow(id){ const r=RULE[id]; return `<details class="rule"><summary><span class="t">${esc(r.t)}</span><span class="s">${esc(r.s)}</span>${pinBtn(r.id, r.t)}</summary><div class="b">${r.b}</div></details>`; }
+function openBlock(id, bare){ const r=RULE[id]; return `<div class="open-block">${bare?'':`<div class="ob-head"><h3>${esc(r.t)}</h3>${pinBtn(r.id, r.t)}</div>`}${r.b}</div>`; }
+const secHead = (l,pin) => `<div class="ob-head"><h2>${l}</h2>${pin?pinBtn(pin, l):''}</div>`;
 function renderTravel(){
   let h=`<nav class="jump"><button data-act="jump" data-id="t-day">Travel day</button>${TRAVEL.map(([id,l])=>`<button data-act="jump" data-id="${id}">${l}</button>`).join('')}</nav>`;
   h+=travelDayHTML();
@@ -2600,21 +2615,21 @@ function npcFromGen(r){
 }
 
 /* ================= social panel ================= */
-function attCard(id, cls, mark){ const r=RULE[id]; return `<div class="att ${cls}"><div class="att-head"><span class="att-mark">${mark}</span><h3>${esc(r.t)}</h3><button class="btn sm quiet" data-act="pin" data-id="${id}">Pin</button></div><p>${esc(r.s)}</p></div>`; }
-function skillCard(id){ const r=RULE[id]; return `<div class="skill"><div class="ob-head"><h3>${esc(r.t)} <span class="ab">${esc(r.ab)}</span></h3><button class="btn sm quiet" data-act="pin" data-id="${id}">Pin</button></div><p class="def">${esc(r.s)}</p>${r.b}</div>`; }
+function attCard(id, cls, mark){ const r=RULE[id]; return `<div class="att ${cls}"><div class="att-head"><span class="att-mark">${mark}</span><h3>${esc(r.t)}</h3>${pinBtn(id, r.t)}</div><p>${esc(r.s)}</p></div>`; }
+function skillCard(id){ const r=RULE[id]; return `<div class="skill"><div class="ob-head"><h3>${esc(r.t)} <span class="ab">${esc(r.ab)}</span></h3>${pinBtn(id, r.t)}</div><p class="def">${esc(r.s)}</p>${r.b}</div>`; }
 const foldState=new Set();
 const foldOpen=(id,title,hint)=>`<details class="fold" data-fold="${id}" ${foldState.has(id)?'open':''}><summary><h2>${title}</h2><span class="fold-hint">${esc(hint)}</span></summary>`;
 document.addEventListener('toggle', e=>{ const d=e.target; if(d.matches && d.matches('details.fold')){ d.open?foldState.add(d.dataset.fold):foldState.delete(d.dataset.fold); } }, true);
 function renderSocial(){
   const secs=[['s-npc','NPC roster'],['s-att','Attitudes'],['s-inf','Influence'],['s-cha','Charisma skills'],['s-wis','Reading people'],['s-spells','Social spells'],['s-lang','Languages'],['s-hire','Hirelings & selling'],['s-haggle','Haggling'],['s-tips','Running the scene']];
   let h=`<nav class="jump">${secs.map(([id,l])=>`<button data-act="jump" data-id="${id}">${l}</button>`).join('')}</nav>`;
-  h+=`<section class="tsec" id="s-npc"><h2>NPC roster</h2> <span class="muted small" id="npc-count"></span><div class="npc-tools"><button class="btn primary" data-act="npc-add">Add an NPC</button><input type="search" id="npc-q" placeholder="Find an NPC" value="${esc(npcQ)}" aria-label="Find an NPC"><div class="seg" id="npc-filter" role="group" aria-label="Filter by attitude">${['All',...ATT].map(a=>`<button data-act="npc-filter" data-v="${a}" class="${ATT_CLS[a]||''}">${a}</button>`).join('')}</div></div><div id="npc-list" class="npc-list"></div></section>`;
+  h+=`<section class="tsec" id="s-npc"><h2>NPC roster</h2> <span class="muted small" id="npc-count"></span><div class="npc-tools"><button class="btn primary" data-act="npc-add">Add an NPC</button><input type="search" id="npc-q" placeholder="Find an NPC" value="${esc(npcQ)}" aria-label="Find an NPC"><div class="chips" id="npc-filter" role="group" aria-label="Filter by attitude">${['All',...ATT].map(a=>`<button data-act="npc-filter" data-v="${a}" class="${ATT_CLS[a]||''}">${a}</button>`).join('')}</div></div><div id="npc-list" class="npc-list"></div></section>`;
   h+=`<section class="tsec" id="s-att"><h2>Attitudes</h2><div class="att-grid">${attCard('friendly','f','+')}${attCard('indifferent','i','=')}${attCard('hostile','h','−')}</div></section>`;
   h+=`<section class="tsec" id="s-inf">${secHead('Influence','influence')}${openBlock('influence',1)}</section>`;
   h+=`<section class="tsec" id="s-cha">${foldOpen('s-cha','Charisma skills','Deception, Intimidation, Performance, Persuasion')}<div class="skill-grid">${['sk-deception','sk-intimidation','sk-performance','sk-persuasion'].map(skillCard).join('')}</div></details></section>`;
   h+=`<section class="tsec" id="s-wis">${foldOpen('s-wis','Reading people','Insight, Perception, Animal Handling')}<div class="skill-grid">${['sk-insight','sk-perception','sk-animal'].map(skillCard).join('')}</div></details></section>`;
   const spells=RULES.filter(r=>r.sp).sort((a,b)=>a.lv-b.lv);
-  h+=`<section class="tsec" id="s-spells">${foldOpen('s-spells','Social spells',spells.length+' spells, from Command to Glibness')}<div class="skill-grid">${spells.map(r=>`<div class="skill"><div class="ob-head"><h3>${esc(r.t)}</h3><button class="btn sm quiet" data-act="pin" data-id="${r.id}">Pin</button></div><div class="spmeta">${esc(r.meta)}</div><p class="def">${esc(r.s)}</p>${r.b}</div>`).join('')}</div></details></section>`;
+  h+=`<section class="tsec" id="s-spells">${foldOpen('s-spells','Social spells',spells.length+' spells, from Command to Glibness')}<div class="skill-grid">${spells.map(r=>`<div class="skill"><div class="ob-head"><h3>${esc(r.t)}</h3>${pinBtn(r.id, r.t)}</div><div class="spmeta">${esc(r.meta)}</div><p class="def">${esc(r.s)}</p>${r.b}</div>`).join('')}</div></details></section>`;
   h+=`<section class="tsec" id="s-lang">${secHead('Languages','languages')}${langSection()}</section>`;
   h+=`<section class="tsec" id="s-hire">${secHead('Hirelings & selling')}${openBlock('hirelings')}${openBlock('selling')}</section>`;
   h+=`<section class="tsec" id="s-haggle">${secHead('Haggling','haggling')}${openBlock('haggling',1)}</section>`;
@@ -2771,7 +2786,7 @@ document.addEventListener('toggle', e=>{ const t=e.target; if(t.dataset && t.dat
 function encNotesHTML(){
   return (C().encIds||[]).map(id=>{ const f=findEnc(id); if(!f || !encLive(id)) return ''; const it=f.it, body=itemHtml(it);
     if(!htmlToText(body).trim()) return '';
-    return `<details class="enc-npanel" data-encnotes="${id}" ${encNotesShut.has(id)?'':'open'}><summary><b>${esc(it.title||'Encounter')}</b> <span class="muted small">encounter notes</span><button class="btn sm quiet" data-act="pin" data-id="c:${id}" title="Pin the encounter card">Pin</button></summary><div class="enc-nbody">${linkify(body)}</div></details>`;
+    return `<details class="enc-npanel" data-encnotes="${id}" ${encNotesShut.has(id)?'':'open'}><summary><b>${esc(it.title||'Encounter')}</b> <span class="muted small">encounter notes</span>${pinBtn('c:'+id, it.title||'encounter notes')}</summary><div class="enc-nbody">${linkify(body)}</div></details>`;
   }).join('');
 }
 function waveIn(encId, wk){ return (C().wavesIn||[]).includes(encId+':'+wk); }
@@ -2812,7 +2827,7 @@ function encLive(id){ return (C().encIds||[]).includes(id) && C().list.some(c=>c
 function encCardHTML(s,it){
   const tags=itemTags(s,it).filter(t=>t!==s.tag).map(tagChip).join(''), st=encStats(it);
   const long = String(it.text||'').length>240 || String(it.text||'').split('\n').length>5, open=expanded.has(it.id);
-  let h=`<div class="ccard enc-card${it.ran?' ran':''}"><div class="ob-head"><h3>${esc(it.title||'Untitled encounter')}</h3><span class="cbtns"><button class="icon-btn cic pin-btn ${G.pins.includes('c:'+it.id)?'on':''}" data-act="pin" data-id="c:${it.id}" aria-pressed="${G.pins.includes('c:'+it.id)}" title="Pin above the tabs" aria-label="Pin ${esc(it.title||'this card')}">${icon('pin')}</button><button class="icon-btn cic" data-act="cx-edit" data-sec="${s.id}" data-id="${it.id}" title="Edit" aria-label="Edit ${esc(it.title||'this card')}">${icon('pencil')}</button></span></div>${tags?`<div class="tags">${tags}</div>`:''}`;
+  let h=`<div class="ccard enc-card${it.ran?' ran':''}"><div class="ob-head"><h3>${esc(it.title||'Untitled encounter')}</h3><span class="cbtns">${pinBtn('c:'+it.id, it.title||'this card')}<button class="icon-btn cic" data-act="cx-edit" data-sec="${s.id}" data-id="${it.id}" title="Edit" aria-label="Edit ${esc(it.title||'this card')}">${icon('pencil')}</button></span></div>${tags?`<div class="tags">${tags}</div>`:''}`;
   h+=encListOf(it.mons||[])+encDiffHTML(st, it)+encWavesCardHTML(it)+`<div class="muted small">Hit points: ${it.hp==='roll'?'rolled':'average'}</div>`;
   if(it.text||it.html) h+=`<div class="ctext ${long&&!open?'clamp':''}">${linkify(itemHtml(it))}</div>${long?`<button class="linkish" data-act="cx-more" data-id="${it.id}">${open?'Show less':'Show more'}</button>`:''}`;
   if(it.ran){ const r=it.ran;
@@ -3346,6 +3361,8 @@ let railRaf=0;
 addEventListener('scroll', ()=>{ if(!railRaf) railRaf=requestAnimationFrame(()=>{ railRaf=0; updRail(); }); }, {passive:true});
 // Pin buttons show whether their item is pinned.
 function syncPinBtns(){ $$('.pin-btn').forEach(b=>{ const on=G.pins.includes(b.dataset.id); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); }
+// One pin button for everything pinnable: a thumbtack that fills in when pinned.
+const pinBtn = (id, what) => `<button class="icon-btn cic pin-btn ${G.pins.includes(id)?'on':''}" data-act="pin" data-id="${esc(id)}" aria-pressed="${G.pins.includes(id)}" title="Pin above the tabs" aria-label="Pin${what?' '+esc(what):''}">${icon('pin')}</button>`;
 const tagChip = t => `<button class="tag ${campTag===t?'on':''}" data-act="cx-tag" data-v="${esc(t)}">${esc(t)}</button>`;
 function cardHTML(s,it){
   const tags=itemTags(s,it).filter(t=>t!==s.tag).map(tagChip).join('');
@@ -3358,7 +3375,7 @@ function cardHTML(s,it){
   }
   if(it.text||it.html) body+=`<div class="ctext ${long&&!open?'clamp':''}">${linkify(itemHtml(it))}</div>${long?`<button class="linkish" data-act="cx-more" data-id="${it.id}">${open?'Show less':'Show more'}</button>`:''}`;
   const st = s.type==='quests' ? ' st-'+slug(it.status||'Active') : '';
-  return `<div class="ccard${st}"><div class="ob-head"><h3>${esc(it.title||'Untitled')}</h3><span class="cbtns"><button class="icon-btn cic pin-btn ${G.pins.includes('c:'+it.id)?'on':''}" data-act="pin" data-id="c:${it.id}" aria-pressed="${G.pins.includes('c:'+it.id)}" title="Pin above the tabs" aria-label="Pin ${esc(it.title||'this card')}">${icon('pin')}</button><button class="icon-btn cic" data-act="cx-edit" data-sec="${s.id}" data-id="${it.id}" title="Edit" aria-label="Edit ${esc(it.title||'this card')}">${icon('pencil')}</button></span></div>${tags?`<div class="tags">${tags}</div>`:''}${body}</div>`;
+  return `<div class="ccard${st}"><div class="ob-head"><h3>${esc(it.title||'Untitled')}</h3><span class="cbtns">${pinBtn('c:'+it.id, it.title||'this card')}<button class="icon-btn cic" data-act="cx-edit" data-sec="${s.id}" data-id="${it.id}" title="Edit" aria-label="Edit ${esc(it.title||'this card')}">${icon('pencil')}</button></span></div>${tags?`<div class="tags">${tags}</div>`:''}${body}</div>`;
 }
 const rowMakeable = txt => !!String(txt||'').trim() && !isQuiet(txt) && !encsLinkedIn(txt).length;
 function rowBtn(it, txt){
@@ -3370,7 +3387,7 @@ function rowBtn(it, txt){
 function tableHTML(s,it){
   const t=parseTable(it.entries), entries=t.rows, warn=tableWarnings(t);
   const r=tableRolls[it.id];
-  return `<div class="ccard"><div class="ob-head"><h3>${esc(it.title||'Untitled table')}</h3><span class="cbtns"><button class="icon-btn cic pin-btn ${G.pins.includes('c:'+it.id)?'on':''}" data-act="pin" data-id="c:${it.id}" aria-pressed="${G.pins.includes('c:'+it.id)}" title="Pin above the tabs" aria-label="Pin ${esc(it.title||'this card')}">${icon('pin')}</button><button class="icon-btn cic" data-act="cx-edit" data-sec="${s.id}" data-id="${it.id}" title="Edit" aria-label="Edit ${esc(it.title||'this card')}">${icon('pencil')}</button></span></div>
+  return `<div class="ccard"><div class="ob-head"><h3>${esc(it.title||'Untitled table')}</h3><span class="cbtns">${pinBtn('c:'+it.id, it.title||'this card')}<button class="icon-btn cic" data-act="cx-edit" data-sec="${s.id}" data-id="${it.id}" title="Edit" aria-label="Edit ${esc(it.title||'this card')}">${icon('pencil')}</button></span></div>
     <div class="tags">${itemTags(s,it).filter(x=>x!==s.tag).map(tagChip).join('')}<span class="muted small">${esc(tableSummary(t))}</span>${warn.map(x=>`<span class="tbl-warn small">${esc(x)}</span>`).join('')}</div>
     <div class="roll-row"><button class="btn primary sm" data-act="cx-roll" data-id="${it.id}" data-sec="${s.id}" ${entries.length?'':'disabled'}>Roll</button>${r?`<span class="roll-res"><b>${r.n}</b>${r.die?`<span class="muted small"> on d${r.die}</span>`:''} ${r.none?'<span class="muted">Nothing on the table for that roll.</span>':linkify(esc(r.text))}</span>${r.none?'':encRunBtns(r.text)}<button class="btn sm quiet" data-act="cx-rollsave" data-id="${it.id}" data-sec="${s.id}">Save to notes</button>`:''}</div>
     <details class="tbl-entries" data-tblopen="${it.id}" ${tblOpen.has(it.id)?'open':''}><summary class="small muted">Show entries${entries.some(x=>rowMakeable(x.text))?' · make encounters':''}</summary>${t.ranged ? `<ul class="tbl-ranged">${entries.map(x=>`<li><b>${rangeLabel(x)}</b> ${linkify(esc(x.text))}${rowBtn(it,x.text)}</li>`).join('')}</ul>` : `<ol>${entries.map(x=>`<li>${linkify(esc(x.text))}${rowBtn(it,x.text)}</li>`).join('')}</ol>`}</details></div>`;
@@ -3443,7 +3460,7 @@ function journalHTML(){
   let L=[...S.sessions].sort((a,b)=> jrOrder==='oldest' ? a.n-b.n : b.n-a.n);
   if(q) L=L.filter(s=>[s.title, s.text||htmlToText(sessHtml(s)), 'session '+s.n, s.date].join(' ').toLowerCase().includes(q));
   if(!L.length) return {html:'', shown:0};
-  let h=`<div class="jr-tools"><div class="seg" role="group" aria-label="Reading order"><button data-act="cx-jrorder" data-v="oldest" aria-pressed="${jrOrder==='oldest'}">Oldest first</button><button data-act="cx-jrorder" data-v="newest" aria-pressed="${jrOrder==='newest'}">Newest first</button></div>${L.length>2?`<span class="jr-jump"><span class="muted small">Jump to session</span>${L.map(s=>`<button class="tag" data-act="jump" data-id="jr-${s.id}" title="Jump to Session ${s.n}${s.title?': '+esc(s.title):''}" aria-label="Jump to Session ${s.n}">${s.n}</button>`).join('')}</span>`:''}</div>`;
+  let h=`<div class="jr-tools"><div class="chips" role="group" aria-label="Reading order"><button data-act="cx-jrorder" data-v="oldest" aria-pressed="${jrOrder==='oldest'}">Oldest first</button><button data-act="cx-jrorder" data-v="newest" aria-pressed="${jrOrder==='newest'}">Newest first</button></div>${L.length>2?`<span class="jr-jump"><span class="muted small">Jump to session</span>${L.map(s=>`<button class="tag" data-act="jump" data-id="jr-${s.id}" title="Jump to Session ${s.n}${s.title?': '+esc(s.title):''}" aria-label="Jump to Session ${s.n}">${s.n}</button>`).join('')}</span>`:''}</div>`;
   h+=L.map(s=>{ const open = q || campOpen['jr:'+s.id]!==false;
     return `<details class="jr-entry" id="jr-${s.id}" data-jr="${s.id}" ${open?'open':''}><summary class="jr-head"><span class="log-n">Session ${s.n}</span><span class="muted small">${esc(s.date)}</span>${s.title?`<span class="jr-t">${esc(s.title)}</span>`:''}<span class="open-hint">Show notes</span></summary>
       <input class="log-title" data-log="${s.id}" value="${esc(s.title||'')}" placeholder="Title this session" aria-label="Session ${s.n} title">
@@ -3703,7 +3720,7 @@ function resultHTML(r){
   return h;
 }
 function renderGen(){
-  let h=`<div class="gen-pick">${GENS.map(([k,l])=>`<button data-act="gen-type" data-id="${k}" aria-pressed="${k===genType}">${l}</button>`).join('')}</div><div class="gen-opts">`;
+  let h=`<div class="gen-pick chips" role="group" aria-label="What to generate">${GENS.map(([k,l])=>`<button data-act="gen-type" data-id="${k}" aria-pressed="${k===genType}">${l}</button>`).join('')}</div><div class="gen-opts">`;
   if(genType==='names'||genType==='npc') h+=`<label>Species <select data-opt="anc">${['Any',...Object.keys(NAMES)].map(a=>`<option ${a===genOpts.anc?'selected':''}>${a}</option>`).join('')}</select></label>`;
   if(genType==='shop') h+=`<label>Shop <select data-opt="shop">${['Any',...Object.keys(SHOPS)].map(a=>`<option ${a===genOpts.shop?'selected':''}>${a}</option>`).join('')}</select></label>`;
   if(genType==='loot') h+=`<label>Challenge rating <select data-opt="band">${['0–4','5–10','11–16','17+'].map(a=>`<option ${a===genOpts.band?'selected':''}>${a}</option>`).join('')}</select></label>`;

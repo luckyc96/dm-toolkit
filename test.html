@@ -771,6 +771,35 @@ const TESTS=[
      await click('#menu [data-menu="sj-t-x"]');
    } finally { app("S.sections="+keep+"; railPick=null; commit(); renderCampaign();"); frame.style.width=''; frame.style.height=''; await wait(150); }
  }],
+ ['Consistency: pins, filters, search hint, no color names, readable Heal/Damage', async()=>{
+   // the search box no longer spells out the shortcut; a key badge shows it on keyboard devices
+   expect(!/press/i.test(el('#q').placeholder) && el('.kbd-hint'), 'The search shortcut should be a key badge, not placeholder text');
+   // every pin button is the thumbtack
+   for(const t of ['rules','travel','social']){
+     await click(`[data-tab=${t}]`);
+     const pins=[...D.querySelectorAll(`#panel-${t} [data-act=pin]`)].filter(b=>!b.closest('.cond-grid') && !b.classList.contains('wlink'));
+     expect(pins.length>0 && pins.every(b=>b.classList.contains('pin-btn') && b.querySelector('svg')), `Some pin buttons on the ${t} tab aren’t the thumbtack`);
+   }
+   // filters and view switches share one style
+   await click('[data-tab=rules]');
+   expect(el('.rule-cats').classList.contains('chips'), 'Rules categories should use the shared filter style');
+   await click('[data-tab=social]');
+   expect(el('#npc-filter').classList.contains('chips'), 'The NPC filter should use the shared filter style');
+   expect(el('.ntabs').classList.contains('chips'), 'The Notes switch should use the shared filter style');
+   await click('[data-tab=gen]');
+   expect(el('.gen-pick').classList.contains('chips'), 'Generate’s picker should use the shared filter style');
+   // no colour names in on-screen text
+   app("S.party.push({id:'tp1',name:'Test PC',player:'',species:'',cls:'',lvl:1,ac:10,hp:10,pp:12,pi:11,pv:10}); commit(); renderParty();");
+   await click('[data-tab=party]');
+   expect(!/\bbrass\b/i.test(el('#panel-party').textContent), 'The Party tab still names a theme color');
+   app("S.party=S.party.filter(p=>p.id!=='tp1'); commit(); renderParty();");
+   // Heal and Damage text is readable on its button in this theme
+   const lum=c=>{ const m=c.match(/[\d.]+/g).map(Number).slice(0,3).map(v=>v/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4); return .2126*m[0]+.7152*m[1]+.0722*m[2]; };
+   const ratio=(a,b)=>{ const x=[lum(a),lum(b)].sort((p,q)=>p-q); return (x[1]+.05)/(x[0]+.05); };
+   const probe=D.createElement('div'); probe.innerHTML='<button class="btn heal">Heal</button><button class="btn dmg">Damage</button>'; el('#panel-combat').appendChild(probe);
+   for(const b of probe.querySelectorAll('button')){ const cs=W.getComputedStyle(b); expect(ratio(cs.color, cs.backgroundColor)>=4.5, `${b.textContent} text is too faint on its button (${ratio(cs.color, cs.backgroundColor).toFixed(2)}:1)`); }
+   probe.remove();
+ }],
  ['Customize and the tour', async()=>{
    await click('[data-act=more]'); await click('[data-menu=look]'); await click('[data-pal=tide]'); await click('[data-act=lk-save]');
    expect(app('(S.look||G.look||{}).palette')==='tide', 'Look wasn’t saved');
