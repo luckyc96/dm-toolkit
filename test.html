@@ -863,6 +863,26 @@ const TESTS=[
      app("C().active=false; C().list=[]; S.party=S.party.filter(p=>!/^tq/.test(p.id)); commit(); renderCombat();");
    } finally { frame.style.width=''; frame.style.height=''; await wait(150); }
  }],
+ ['Pins: a slim strip of names that open on tap', async()=>{
+   const keep=app('JSON.stringify(G.pins)');
+   try{
+     app("pinsAll=false; G.pins=['grappled','dodge','prone']; pinSeen=new Set(G.pins); pinOpen=new Set(); commit(); renderPins();");
+     expect(D.querySelectorAll('#pins .pchip').length===3 && !D.querySelector('#pins .pin'), 'Pins should start as names, not full cards');
+     expect(el('#pins .pin-strip').getBoundingClientRect().height<50, 'The pin strip should be one slim line');
+     await click('#pins .pchip-t[data-id=dodge]');
+     expect([...D.querySelectorAll('#pins .pin h3')].map(h=>h.textContent).join()==='Dodge', 'Tapping a name should open just that card');
+     await click('#pins .pin [data-act=pin-toggle]');
+     expect(!D.querySelector('#pins .pin') && app("G.pins.includes('dodge')"), 'Closing a card should keep it pinned');
+     await click('[data-act=pins-all]');
+     expect(D.querySelectorAll('#pins .pin').length===3, 'Show all should open every pinned card');
+     await click('[data-act=pins-all]');
+     expect(!D.querySelector('#pins .pin'), 'Names only should fold the cards back');
+     app("G.pins.push('hide'); commit(); renderPins();");
+     expect([...D.querySelectorAll('#pins .pin h3')].some(h=>/Hide/.test(h.textContent)), 'Something just pinned should open by itself');
+     await click('#pins .pchip-x[data-id=prone]');
+     expect(!app("G.pins.includes('prone')"), 'The × on a name should unpin it');
+   } finally { app("pinsAll=false; G.pins="+keep+"; pinSeen=null; commit(); renderPins();"); }
+ }],
  ['Customize and the tour', async()=>{
    await click('[data-act=more]'); await click('[data-menu=look]'); await click('[data-pal=tide]'); await click('[data-act=lk-save]');
    expect(app('(S.look||G.look||{}).palette')==='tide', 'Look wasn’t saved');

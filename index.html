@@ -102,15 +102,26 @@ label > input,label > select{color:var(--ink)}
 .tabs{display:flex;gap:.2rem;padding:0 calc(var(--gutter) - .7rem);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 /* fade the tab row's edge when more tabs are hidden off-screen */
-.tabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2.5rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2.5rem),transparent)}
-.tabs.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 2.5rem);mask-image:linear-gradient(90deg,transparent,#000 2.5rem)}
-.tabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 2.5rem,#000 calc(100% - 2.5rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 2.5rem,#000 calc(100% - 2.5rem),transparent)}
+.pin-strip.more-r,.tabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2.5rem),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2.5rem),transparent)}
+.pin-strip.more-l,.tabs.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 2.5rem);mask-image:linear-gradient(90deg,transparent,#000 2.5rem)}
+.pin-strip.more-l.more-r,.tabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 2.5rem,#000 calc(100% - 2.5rem),transparent);mask-image:linear-gradient(90deg,transparent,#000 2.5rem,#000 calc(100% - 2.5rem),transparent)}
 .tab{background:none;border:none;border-bottom:3px solid transparent;padding:.4rem .7rem .45rem;cursor:pointer;color:var(--muted);font-weight:500}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brass);font-weight:700}
 .tab .count{font-size:.75rem;background:var(--surface-2);border-radius:999px;padding:0 .4rem;margin-left:.3rem;color:var(--muted)}
 
 /* pins */
-.pins{display:flex;gap:.6rem;overflow-x:auto;padding:.6rem var(--gutter) 0}
+.pins{padding:.5rem var(--gutter) 0}
+.pin-strip{display:flex;align-items:center;gap:.35rem;overflow-x:auto;scrollbar-width:none;padding-bottom:.1rem}
+.pin-strip::-webkit-scrollbar{display:none}
+.pin-lbl{display:inline-flex;align-items:center;gap:.25rem;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;flex:none;margin-right:.15rem}
+.pin-lbl .ic{width:14px;height:14px;color:var(--arcane)}
+.pchip{display:inline-flex;align-items:center;flex:none;border:1px solid var(--line);border-radius:999px;background:var(--surface);max-width:16rem}
+.pchip.on{border-color:var(--arcane);background:color-mix(in srgb,var(--arcane) 12%,var(--surface))}
+.pchip-t{border:none;background:none;font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);padding:.22rem .2rem .22rem .7rem;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pchip-x{border:none;background:none;color:var(--muted);font-size:1.05rem;line-height:1;padding:.15rem .55rem .2rem .35rem;cursor:pointer;border-radius:999px}
+.pchip-x:hover{color:var(--blood)}
+.pin-tools{display:inline-flex;gap:.2rem;flex:none;margin-left:.2rem}
+.pin-cards{display:flex;gap:.6rem;overflow-x:auto;margin-top:.45rem}
 .pin{flex:0 0 min(290px,82vw);background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--arcane);border-radius:6px;padding:.5rem .7rem;max-height:230px;overflow:auto;font-size:.9rem}
 .pin header{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem}
 .pin h3{margin:0;font-size:1rem}
@@ -1649,7 +1660,7 @@ function initLayout(){
   setTop();
   if(window.ResizeObserver) new ResizeObserver(setTop).observe(top);
   tabs.addEventListener('scroll', updTabFade, {passive:true});
-  addEventListener('resize', ()=>{ updTabFade(); if(!isNarrow()) top.classList.remove('searching'); });
+  addEventListener('resize', ()=>{ updTabFade(); fadeEdges($('.pin-strip')); if(!isNarrow()) top.classList.remove('searching'); });
   updTabFade();
   // Wide screens push the page over when notes open (see the 900px rule in the styles).
   // Each device remembers whether notes were left open; they reopen only where they can sit beside the page.
@@ -1673,14 +1684,30 @@ function pinRule(id){
   if(el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); el.scrollIntoView && el.scrollIntoView({block:'nearest',inline:'nearest'}); }
   hideTip();
 }
+/* Pins: a slim strip of names. Tap a name to open its card below; something you just pinned opens by itself.
+   "Show all" brings back every card at once, remembered on each device. */
+let pinOpen=new Set(), pinSeen=null;
+let pinsAll=(()=>{ try{ return localStorage.getItem('dmmt.pinsAll')==='1'; }catch(e){ return false; } })();
 function renderPins(){
   setTimeout(syncPinBtns,0);
   const box=$('#pins');
-  box.hidden = !G.pins.some(id=>getPin(id));
-  box.innerHTML = G.pins.filter(id=>getPin(id)).map(id=>{ const r=getPin(id);
-    return `<article class="pin${id.startsWith('m:')?' wide':''}" data-pin="${id}"><header><h3>${esc(r.t)}</h3><button class="icon-btn" data-act="unpin" data-id="${id}" aria-label="Unpin ${esc(r.t)}">×</button></header>${r.b}</article>`; }).join('') +
-    (G.pins.length>1 ? '<button class="btn sm quiet" data-act="unpin-all" style="align-self:start">Clear all</button>' : '');
+  const ids=G.pins.filter(id=>getPin(id));
+  box.hidden = !ids.length;
+  // newly pinned items open; the rest fold back to names
+  if(pinSeen){ const fresh=ids.filter(id=>!pinSeen.has(id)); if(fresh.length) pinOpen=new Set(fresh); }
+  pinSeen=new Set(ids);
+  pinOpen=new Set([...pinOpen].filter(id=>ids.includes(id)));
+  if(!ids.length){ box.innerHTML=''; return; }
+  const open=id=>pinsAll||pinOpen.has(id);
+  const chips=ids.map(id=>{ const r=getPin(id);
+    return `<span class="pchip${open(id)?' on':''}"><button class="pchip-t" data-act="pin-toggle" data-id="${esc(id)}" aria-expanded="${open(id)}" title="${open(id)?'Hide':'Show'} ${esc(r.t)}">${esc(r.t)}</button><button class="pchip-x" data-act="unpin" data-id="${esc(id)}" aria-label="Unpin ${esc(r.t)}" title="Unpin">×</button></span>`; }).join('');
+  const cards=ids.filter(open).map(id=>{ const r=getPin(id);
+    return `<article class="pin${id.startsWith('m:')?' wide':''}" data-pin="${id}"><header><h3>${esc(r.t)}</h3><button class="icon-btn" data-act="pin-toggle" data-id="${id}" aria-label="Hide ${esc(r.t)}" title="Hide (stays pinned)">×</button></header>${r.b}</article>`; }).join('');
+  box.innerHTML = `<div class="pin-strip"><span class="pin-lbl">${icon('pin')}Pinned</span>${chips}<span class="pin-tools">${ids.length>1||pinsAll?`<button class="btn sm quiet" data-act="pins-all" aria-pressed="${pinsAll}">${pinsAll?'Names only':'Show all'}</button>`:''}${ids.length>1?'<button class="btn sm quiet" data-act="unpin-all">Clear all</button>':''}</span></div>${cards?`<div class="pin-cards">${cards}</div>`:''}`;
+  const st=box.querySelector('.pin-strip'); st.addEventListener('scroll', ()=>fadeEdges(st), {passive:true}); fadeEdges(st);
 }
+// fade a scrolling row's edges when more is hidden that way (shared by the pin strip)
+function fadeEdges(t){ if(!t) return; t.classList.toggle('more-l', t.scrollLeft>2); t.classList.toggle('more-r', t.scrollLeft+t.clientWidth < t.scrollWidth-2); }
 const tip = $('#tip'); let tipFor=null;
 function showTip(el){
   const r = RULE[el.dataset.tip]; if(!r) return;
@@ -5161,6 +5188,8 @@ function onClick(e){
     case 'search-close': $('#q').value=''; closeSearch(); break;
     case 'pin': e.preventDefault(); pinRule(id); break;
     case 'unpin': G.pins=G.pins.filter(x=>x!==id); commit(); renderPins(); break;
+    case 'pin-toggle': if(pinsAll){ pinsAll=false; pinOpen=new Set(G.pins.filter(x=>x!==id)); if(!SANDBOX) try{localStorage.setItem('dmmt.pinsAll','0');}catch(e){} } else if(pinOpen.has(id)) pinOpen.delete(id); else pinOpen.add(id); renderPins(); break;
+    case 'pins-all': pinsAll=!pinsAll; if(!SANDBOX) try{ localStorage.setItem('dmmt.pinsAll', pinsAll?'1':'0'); }catch(e){} if(!pinsAll) pinOpen=new Set(); renderPins(); break;
     case 'unpin-all': G.pins=[]; commit(); renderPins(); break;
     case 'start': startCombat(); break;
     case 'next-turn': nextTurn(); break;
