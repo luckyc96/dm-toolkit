@@ -642,6 +642,43 @@ const TESTS=[
    for(const f of ['icon-180.png','icon-192.png','icon-512.png']){ const b=await (await get(f)).blob(); expect(b.size>1000, f+' looks empty'); }
    expect(D.querySelector('link[rel=manifest]') && D.querySelector('link[rel=apple-touch-icon]'), 'index.html doesn’t point to the manifest and icon');
  }],
+ ['Layout: phone, half screen, and wide screen', async()=>{
+   const setW=async w=>{ frame.style.width=w; await wait(200); W.updTabFade && W.updTabFade(); };
+   const cs=sel=>W.getComputedStyle(el(sel));
+   try{
+     // Phone: one-row header, search behind an icon
+     await setW('390px');
+     expect(cs('.search').display==='none', 'On a phone the search box should hide behind the search icon');
+     expect(cs('.search-open').display!=='none', 'On a phone the search icon is missing');
+     expect(el('.bar').getBoundingClientRect().height<60, 'On a phone the header’s top row wraps onto more than one line');
+     await click('[data-act=search-open]');
+     expect(el('.top').classList.contains('searching'), 'The search icon didn’t open search');
+     expect(cs('.search').display!=='none', 'Search opened but the box didn’t show');
+     await click('[data-act=search-close]');
+     expect(!el('.top').classList.contains('searching'), 'Search didn’t close');
+     const tabs=el('.tabs');
+     if(tabs.scrollWidth>tabs.clientWidth+2) expect(tabs.classList.contains('more-r')||tabs.classList.contains('more-l'), 'The tab row should fade at the edge when some tabs are off-screen');
+     // Half a monitor: content uses the full width
+     await setW('760px');
+     expect(cs('.search').display!=='none', 'At half-screen width the search box should show');
+     expect(el('main').getBoundingClientRect().width>=740, 'At half-screen width the page doesn’t use the full window');
+     // Wide: notes sit beside the page instead of covering it
+     await setW('1400px');
+     el('main').getBoundingClientRect();
+     const before=el('main').getBoundingClientRect().width;
+     expect(before>1300, 'On a wide screen the page is still capped at an old fixed width');
+     await click('#notes-btn'); await wait(300);
+     expect(D.body.classList.contains('notes-open'), 'Opening notes didn’t mark the page');
+     expect(parseFloat(cs('main').marginRight)>250, 'On a wide screen notes should push the page over, not cover it');
+     expect(el('#notes').getBoundingClientRect().top>=el('.top').getBoundingClientRect().bottom-2, 'On a wide screen notes should sit below the header');
+     await click('#notes header [data-act=toggle-notes]'); await wait(300);
+     expect(!D.body.classList.contains('notes-open'), 'Closing notes didn’t free the space');
+     // Rules: every description starts in the same column
+     await click('[data-tab=rules]');
+     const xs=[...D.querySelectorAll('details.rule:not(.house) summary .s')].slice(0,8).map(e=>Math.round(e.getBoundingClientRect().left));
+     expect(xs.length>3 && xs.every(x=>x===xs[0]), 'Rule descriptions don’t line up in one column');
+   } finally { frame.style.width=''; await wait(150); }
+ }],
  ['Customize and the tour', async()=>{
    await click('[data-act=more]'); await click('[data-menu=look]'); await click('[data-pal=tide]'); await click('[data-act=lk-save]');
    expect(app('(S.look||G.look||{}).palette')==='tide', 'Look wasn’t saved');
