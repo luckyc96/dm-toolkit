@@ -840,6 +840,13 @@ const TESTS=[
        expect(camp.width>=80, `At ${w}px the campaign button is squeezed to ${Math.round(camp.width)}px`);
        expect(el('.bar').getBoundingClientRect().height<60, `At ${w}px the header wraps`);
      }
+     // Drive status: the official logo in a pill colored by state; it fits a phone even when something's wrong
+     await setW('402px');
+     const dp=el('#drive-pill'), was=[dp.hidden, dp.className, dp.querySelector('.lbl').textContent];
+     dp.hidden=false; dp.className='drive-pill s-pending'; dp.querySelector('.lbl').textContent='Not in Drive since 2:14 PM'; await wait(50);
+     expect(dp.querySelector('img.dp-logo') && !dp.querySelector('.dot'), 'The Drive status should show the Drive logo');
+     expect(D.documentElement.scrollWidth<=402 && el('#more-btn').getBoundingClientRect().right<=398, 'A Drive problem pushes the phone header past the edge');
+     [dp.hidden, dp.className, dp.querySelector('.lbl').textContent]=was;
      // difficulty legend never overlaps, even for a huge fight
      await setW('1920px'); frame.style.height='1000px';
      await click('[data-tab=combat]');
