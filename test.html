@@ -377,7 +377,7 @@ const TESTS=[
    app("C().list.push(newCombatant({name:'Stray rat', hp:1, maxHp:1})); commit(); renderCombat();");
    await click('[data-act=enc-run]'); await click('#cf-actions [data-cf="1"]');
    expect(!app("C().list.some(c=>c.name==='Stray rat')") && mons().length===4, 'Replace didn’t clear the old monsters');
-   await click('[data-act=clear]');
+   await click('[data-act=combat-more]'); await click('[data-menu=clear]');
    expect(/keep the party/.test(D.querySelector('#cf-actions [data-cf="0"]').textContent), 'Clear tracker doesn’t offer to keep the party first');
    await click('#cf-actions [data-cf="0"]');
    expect(mons().length===0 && app("C().list.filter(c=>c.type==='pc').length")===app('S.party.length'), 'Removing monsters also removed the party');
@@ -662,6 +662,11 @@ const TESTS=[
      await setW('760px');
      expect(cs('.search').display!=='none', 'At half-screen width the search box should show');
      expect(el('main').getBoundingClientRect().width>=740, 'At half-screen width the page doesn’t use the full window');
+     // Half of a 1920 monitor: notes already sit beside the page
+     await setW('960px');
+     await click('#notes-btn'); await wait(300);
+     expect(parseFloat(cs('main').marginRight)>250, 'At 960px wide, notes should sit beside the page, not cover it');
+     await click('#notes header [data-act=toggle-notes]'); await wait(300);
      // Wide: notes sit beside the page instead of covering it
      await setW('1400px');
      el('main').getBoundingClientRect();
@@ -677,6 +682,37 @@ const TESTS=[
      await click('[data-tab=rules]');
      const xs=[...D.querySelectorAll('details.rule:not(.house) summary .s')].slice(0,8).map(e=>Math.round(e.getBoundingClientRect().left));
      expect(xs.length>3 && xs.every(x=>x===xs[0]), 'Rule descriptions don’t line up in one column');
+   } finally { frame.style.width=''; await wait(150); }
+ }],
+ ['Combat and Campaign: buttons sit next to what they control', async()=>{
+   const setW=async w=>{ frame.style.width=w; await wait(200); };
+   try{
+     await setW('2560px');
+     await click('[data-tab=combat]');
+     app("C().list=[]; C().active=false; commit(); renderCombat();");
+     app("C().list.push(newCombatant({name:'Short', hp:10, maxHp:10, init:12}), newCombatant({name:'A much longer monster name', hp:80, maxHp:136, init:9})); commit(); renderCombat();");
+     // Toolbar: rarely used tools are in the ⋯ menu
+     expect(!D.querySelector('.toolbar [data-act=clear]') && !D.querySelector('.toolbar [data-act=open-cond-multi]') && !D.querySelector('.toolbar a[href*=dndbeyond]'), 'Clear tracker, Condition on several and D&D Beyond should be in the ⋯ menu, not the toolbar');
+     await click('[data-act=combat-more]');
+     expect(D.querySelector('[data-menu=ddb]') && D.querySelector('[data-menu=cond-multi]') && D.querySelector('[data-menu=clear]'), 'The combat ⋯ menu is missing an item');
+     app('hideMenu()');
+     const tb=el('.toolbar').getBoundingClientRect();
+     expect(tb.height<60, 'The combat toolbar should fit on one row on a big screen');
+     // Rows: HP bars and buttons line up, and stay near the names
+     const rows=[...D.querySelectorAll('.cbt')];
+     const bx=rows.map(r=>Math.round(r.querySelector('.hpbar').getBoundingClientRect().left));
+     const dx=rows.map(r=>Math.round(r.querySelector('[data-act=dmg]').getBoundingClientRect().left));
+     expect(bx[0]===bx[1], 'HP bars don’t line up from row to row');
+     expect(dx[0]===dx[1], 'Damage buttons don’t line up from row to row');
+     expect(dx[0]-rows[0].querySelector('.cbt-name').getBoundingClientRect().left<700, 'On a big screen the Damage button is too far from the name');
+     // No challenge ratings: the difficulty box is one short line
+     expect(el('.enc').getBoundingClientRect().height<50, 'The encounter difficulty hint should be one line');
+     // Campaign: a section’s buttons sit beside its title
+     await click('[data-tab=campaign]');
+     const sec=D.querySelector('details.cx-sec summary') || D.querySelector('.sec-actions').parentElement;
+     const gap=sec.querySelector('.sec-actions').getBoundingClientRect().left - sec.querySelector('h2').getBoundingClientRect().right;
+     expect(gap<120, 'Section buttons should sit beside the section title');
+     app("C().list=[]; commit(); renderCombat();");
    } finally { frame.style.width=''; await wait(150); }
  }],
  ['Customize and the tour', async()=>{
