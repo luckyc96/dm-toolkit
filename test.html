@@ -800,6 +800,34 @@ const TESTS=[
    for(const b of probe.querySelectorAll('button')){ const cs=W.getComputedStyle(b); expect(ratio(cs.color, cs.backgroundColor)>=4.5, `${b.textContent} text is too faint on its button (${ratio(cs.color, cs.backgroundColor).toFixed(2)}:1)`); }
    probe.remove();
  }],
+ ['Turn panel: stat blocks beside combat on wide screens', async()=>{
+   const setW=async w=>{ frame.style.width=w; await wait(250); };
+   try{
+     await setW('2400px'); frame.style.height='1200px';
+     await click('[data-tab=combat]');
+     app("C().list=[]; C().active=false; C().turnId=null; commit(); renderCombat();");
+     app("C().list.push(newCombatant({name:'Bandit 2', hp:11, maxHp:11, ac:12, init:15}), newCombatant({name:'Homebrew Horror', hp:30, maxHp:30, ac:13, init:10, notes:'Hates bells.'}), newCombatant({name:'Goblin Warrior', srd:'Goblin Warrior', hp:10, maxHp:10, init:5})); commit(); renderCombat();");
+     expect(el('#panel-combat').classList.contains('tp-on'), 'On a wide screen the turn panel should show');
+     expect(/Click a creature/.test(el('#turnp').textContent), 'Before combat the panel should invite a click');
+     app('startCombat()'); await wait(50);
+     expect(el('#turnp .tp-name').textContent==='Bandit 2', 'The panel should show whoever’s turn it is');
+     expect(/Matched to the built-in/.test(el('#turnp').textContent) && el('#turnp .sbk-ab'), 'A hand-added monster should borrow the built-in stat block by name');
+     expect(/Homebrew Horror/.test(el('#turnp .tp-deck').textContent), 'The panel should show who’s on deck');
+     await click('[data-act=next-turn]'); await wait(50);
+     expect(el('#turnp .tp-name').textContent==='Homebrew Horror', 'The panel should follow Next turn');
+     const dd=el('#turnp a[href*="dndbeyond.com/monsters?filter-search=Homebrew"]');
+     expect(dd && /Hates bells/.test(el('#turnp').textContent), 'A monster with no match should show your fields, your notes and a D&D Beyond link');
+     // peek at someone else, then go back
+     await click([...D.querySelectorAll('.cbt')].find(r=>/Goblin Warrior/.test(r.textContent)).querySelector('.cbt-name'));
+     expect(/Peeking/.test(el('#turnp .tp-label').textContent) && el('#turnp .tp-name').textContent==='Goblin Warrior', 'Clicking a row should peek at it');
+     await click('[data-act=tp-back]');
+     expect(el('#turnp .tp-name').textContent==='Homebrew Horror', 'Back should return to the current turn');
+     // no room: no panel
+     await setW('1000px'); W.syncTurnPanel();
+     expect(!el('#panel-combat').classList.contains('tp-on') && W.getComputedStyle(el('#turnp')).display==='none', 'Without room the turn panel should hide');
+     app("C().active=false; C().list=[]; C().turnId=null; commit(); renderCombat();");
+   } finally { frame.style.width=''; frame.style.height=''; await wait(150); }
+ }],
  ['Customize and the tour', async()=>{
    await click('[data-act=more]'); await click('[data-menu=look]'); await click('[data-pal=tide]'); await click('[data-act=lk-save]');
    expect(app('(S.look||G.look||{}).palette')==='tide', 'Look wasn’t saved');

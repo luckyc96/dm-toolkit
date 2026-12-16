@@ -155,7 +155,43 @@ a.btn{color:inherit;text-decoration:none}
 .cbt-sub{grid-area:sub;min-width:0}
 .cbt-ctl{grid-area:ctl}
 /* the combat column: toolbar, encounter box and rows share one width so the buttons stay within reach */
-#panel-combat > *{max-width:var(--w-combat)}
+.cbt-col{max-width:var(--w-combat);min-width:0}
+.cbt-col > *{max-width:100%}
+.turnp{display:none}
+#panel-combat.tp-on{display:grid;grid-template-columns:var(--w-combat) minmax(22rem,36rem);gap:1.5rem;align-items:start}
+#panel-combat.tp-on[hidden]{display:none}
+#panel-combat.tp-on .turnp{display:block;position:sticky;top:calc(var(--top-h) + .6rem);max-height:calc(100vh - var(--top-h) - 1.2rem);overflow-y:auto;padding-right:.2rem}
+#panel-combat.tp-on .cbt{cursor:pointer}
+#panel-combat.tp-on .cbt.shown{outline:2px dashed color-mix(in srgb,var(--sbk) 55%,transparent);outline-offset:1px}
+.tp-top{margin-bottom:.6rem}
+.tp-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.tp-name{font-family:var(--font-head);font-size:1.35rem;font-weight:700;line-height:1.2}
+.tp-live{color:var(--muted);font-size:.9rem;margin:.1rem 0 .35rem}
+.tp-deck{margin-top:.45rem;padding:.35rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:.92rem}
+.tp-deck > span:first-child{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-right:.3rem}
+.tp-match{font-size:.85rem;color:var(--muted);margin:.2rem 0 .4rem}
+.tp-notes{margin-top:.7rem;padding:.6rem .8rem;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.tp-notes h4{margin:0 0 .25rem;font-family:var(--font-head)}
+.tp-notes p{margin:0;font-size:.92rem}
+/* book-style stat block, tinted to suit each theme */
+:root{--sbk:color-mix(in srgb,var(--blood) 78%,var(--ink))}
+.sbk{background:var(--surface);border-top:5px solid var(--sbk);border-bottom:5px solid var(--sbk);border-radius:2px;padding:.75rem .95rem .6rem;box-shadow:0 1px 4px rgba(0,0,0,.12);font-size:.92rem;line-height:1.45}
+.sbk-name{font-family:var(--font-head);font-variant:small-caps;font-size:1.55rem;letter-spacing:.02em;color:var(--sbk);margin:0;line-height:1.1}
+.sbk-meta{font-style:italic;margin:.1rem 0 .3rem}
+.sbk-rule{height:3px;margin:.45rem 0;background:linear-gradient(90deg,var(--sbk),color-mix(in srgb,var(--sbk) 0%,transparent))}
+.sbk-ln{margin:.08rem 0}
+.sbk-ln > b,.sbk-ab th{color:var(--sbk)}
+.sbk-sp{display:inline-block;width:1rem}
+.sbk-ab{width:100%;border-collapse:collapse;text-align:center;font-size:.88rem}
+.sbk-ab th{font-weight:700;padding:.1rem 0}
+.sbk-ab td{padding:.05rem 0}
+.sbk-ab td span{color:var(--muted)}
+.sbk-ab .sv td{font-size:.78rem;color:var(--muted)}
+.sbk h4{font-family:var(--font-head);font-variant:small-caps;font-size:1.15rem;color:var(--sbk);border-bottom:1px solid var(--sbk);margin:.75rem 0 .3rem;padding-bottom:.05rem}
+.sbk p{margin:.3rem 0}
+.sbk-intro{font-style:italic}
+.sbk-src{font-size:.75rem;color:var(--muted);margin-top:.6rem}
+.sbk-miss{font-size:.88rem;color:var(--muted)}
 #panel-combat .list{container-type:inline-size}
 /* narrower column (half a screen with notes open): buttons share the HP line */
 @container (max-width:44rem){
@@ -2065,10 +2101,107 @@ function renderCombat(){
   } else {
     h += '<div class="list">'+o.map(rowHTML).join('')+'</div>';
   }
-  $('#panel-combat').innerHTML = h;
+  $('#panel-combat').innerHTML = `<div class="cbt-col">${h}</div><aside id="turnp" class="turnp" aria-label="Turn panel" aria-live="polite"></aside>`;
+  $('#panel-combat').classList.toggle('tp-on', tpFits());
+  renderTurnPanel();
   renderUndo();
   syncWake();
   fixScaleLabels();
+}
+/* ================= turn panel (wide screens only) =================
+   Beside the combat list when there's room: the current creature's stat block, styled like a
+   book's, plus who's on deck. Click a row to peek at someone else; the next turn returns to it. */
+let tpPeek=null, tpLastTurn=null;
+// A hand-added monster borrows the built-in stat block when its name matches ("Bandit 2" → Bandit).
+function srdFor(c){
+  if(!c || c.type==='pc') return null;
+  if(c.srd && SRD_BY[c.srd]) return SRD_BY[c.srd];
+  const base=String(c.name||'').replace(/\s+(\d+|[A-Z])$/,'').trim().toLowerCase();
+  if(!base) return null;
+  return SRD_MON.find(m=>m.n.toLowerCase()===base) || null;
+}
+const ddbLink = name => `https://www.dndbeyond.com/monsters?filter-search=${encodeURIComponent(String(name||'').replace(/\s+(\d+|[A-Z])$/,''))}`;
+function bookBlockHTML(m){
+  const ab=['STR','DEX','CON','INT','WIS','CHA'];
+  const hd = m.hd ? ` (${esc(m.hd.replace(/([+-])/g,' $1 '))})` : '';
+  const sign = v => (v>=0?'+':'−')+Math.abs(v);
+  let h=`<div class="sbk"><h3 class="sbk-name">${esc(m.n)}</h3><div class="sbk-meta">${esc(m.m)}</div><div class="sbk-rule"></div>
+  <div class="sbk-ln"><b>AC</b> ${m.ac}${m.acx?' ('+esc(m.acx)+')':''} <span class="sbk-sp"></span><b>Initiative</b> ${sign(m.in)} (${10+m.in})</div>
+  <div class="sbk-ln"><b>HP</b> ${m.hp}${hd}</div><div class="sbk-ln"><b>Speed</b> ${esc(m.sp)}</div><div class="sbk-rule"></div>
+  <table class="sbk-ab"><tr>${ab.map(a=>`<th>${a}</th>`).join('')}</tr><tr>${m.ab.map(x=>`<td><b>${x[0]}</b> <span>${abMod(x[0])}</span></td>`).join('')}</tr><tr class="sv">${m.ab.map(x=>`<td>save ${esc(x[1]).replace('-','−')}</td>`).join('')}</tr></table><div class="sbk-rule"></div>
+  ${m.p.map(([k,v])=>`<div class="sbk-ln"><b>${esc(k)}</b> ${esc(v)}</div>`).join('')}`;
+  (m.s||[]).forEach(([t,intro,en])=>{ h+=`<h4>${esc(t)}</h4>${intro?`<p class="sbk-intro">${mdi(intro)}</p>`:''}${en.map(([n,x])=>`<p><b><i>${esc(n)}.</i></b> ${mdi(x)}</p>`).join('')}`; });
+  return h+`<p class="sbk-src">System Reference Document 5.2.1 (CC BY 4.0)</p></div>`;
+}
+// What we know about a monster with no built-in match: the fields you typed, then a lookup link.
+function partialBlockHTML(c){
+  const ln=(k,v)=>has(v)?`<div class="sbk-ln"><b>${k}</b> ${esc(v)}</div>`:'';
+  let h=`<div class="sbk"><h3 class="sbk-name">${esc(c.name||'Unnamed')}</h3><div class="sbk-rule"></div>
+  ${ln('AC',c.ac)}${ln('HP',has(c.maxHp)?c.maxHp:c.hp)}${ln('Initiative', has(c.initBonus)?(String(c.initBonus).match(/^[+-]/)?c.initBonus:'+'+c.initBonus):'')}${ln('CR',c.cr)}`;
+  if(c.lr&&c.lr.max) h+=ln('Legendary Resistance', c.lr.max+'/Day');
+  if(c.la&&c.la.max) h+=ln('Legendary Actions', c.la.max+' per round');
+  const pd=c.day||[]; if(pd.length) h+=ln('Per day', pd.map(u=>`${u.name} ${u.max}/Day`).join(', '));
+  h+=`<div class="sbk-rule"></div><p class="sbk-miss">This monster isn’t in the built-in list, so only what you entered shows here.</p>
+  <a class="btn sm" href="${ddbLink(c.name)}" target="_blank" rel="noopener">Look up ${esc(String(c.name||'').replace(/\s+(\d+|[A-Z])$/,''))} on D&amp;D Beyond ↗</a></div>`;
+  return h;
+}
+function pcBlockHTML(c){
+  const p=S.party.find(x=>x.id===c.partyId)||{};
+  const ln=(k,v)=>has(v)?`<div class="sbk-ln"><b>${k}</b> ${esc(v)}</div>`:'';
+  const sub=[p.species,p.cls,has(p.level)?'level '+p.level:''].filter(Boolean).join(' ');
+  return `<div class="sbk pc"><h3 class="sbk-name">${esc(c.name)}</h3>${sub||p.player?`<div class="sbk-meta">${esc(sub)}${p.player?`${sub?', ':''}played by ${esc(p.player)}`:''}</div>`:''}<div class="sbk-rule"></div>
+  ${ln('AC',p.ac||c.ac)}${ln('HP',has(p.hp)?p.hp:c.maxHp)}${ln('Passive Perception',p.pp)}${ln('Passive Insight',p.ins)}${ln('Passive Investigation',p.inv)}${ln('Spell save DC',p.dc)}${ln('Darkvision',has(p.dv)&&p.dv!=='0'?p.dv+' ft.':'')}${ln('Languages',p.langs)}
+  ${p.notes?`<div class="sbk-rule"></div><p>${esc(p.notes).replace(/\n/g,'<br>')}</p>`:''}</div>`;
+}
+function renderTurnPanel(){
+  const panel=$('#panel-combat'), tp=$('#turnp'); if(!tp) return;
+  const o=order();
+  if(!o.length || !panel.classList.contains('tp-on')){ tp.innerHTML=''; return; }
+  if(C().turnId!==tpLastTurn){ tpPeek=null; tpLastTurn=C().turnId; }
+  const active=C().active;
+  const cur = active ? o.find(c=>c.id===C().turnId) : null;
+  const shown = (tpPeek && o.find(c=>c.id===tpPeek)) || cur;
+  let deck=null;
+  if(active && cur){ const i=o.indexOf(cur); for(let k=1;k<o.length;k++){ const c=o[(i+k)%o.length]; if(!c.defeated){ deck=c; break; } } }
+  let h=`<div class="tp-top">`;
+  if(shown){
+    const peeking = shown!==cur;
+    const hpTxt = has(shown.maxHp) ? `${shown.hp} / ${shown.maxHp} HP` : '';
+    h+=`<div class="tp-label">${peeking?(active?'Peeking at':'Looking at'):'Now'}</div><div class="tp-name">${esc(shown.name)}</div>
+    <div class="tp-live">${[hpTxt, has(shown.ac)?'AC '+esc(shown.ac):'', ...(shown.conditions||[]).map(x=>esc(typeof x==='string'?x:x.name))].filter(Boolean).join(' · ')}</div>`;
+    if(peeking && cur) h+=`<button class="btn sm" data-act="tp-back">Back to ${esc(cur.name)}’s turn</button>`;
+  } else h+=`<div class="tp-label">Stat blocks</div><p class="muted small">${active?'':'Click a creature in the list to see its stat block here. Once combat starts, this follows the turn.'}</p>`;
+  if(deck) h+=`<div class="tp-deck"><span>On deck</span> <b>${esc(deck.name)}</b>${has(deck.init)?` <span class="muted">· init ${esc(deck.init)}</span>`:''}</div>`;
+  h+=`</div>`;
+  if(shown){
+    if(shown.type==='pc') h+=pcBlockHTML(shown);
+    else { const m=srdFor(shown); h+= m ? (shown.srd?'':`<p class="tp-match">Matched to the built-in <b>${esc(m.n)}</b> by name.</p>`)+bookBlockHTML(m) : partialBlockHTML(shown); }
+    if(shown.notes && shown.type!=='pc') h+=`<div class="tp-notes"><h4>Your notes</h4><p>${esc(shown.notes).replace(/\n/g,'<br>')}</p></div>`;
+  }
+  tp.innerHTML=h;
+  $$('#panel-combat .cbt').forEach(r=>r.classList.toggle('shown', !!shown && shown!==cur && r.dataset.row===shown.id));   // outline only a peeked row
+}
+// Show the panel only when there's room for it beside the combat column.
+function tpFits(){
+  const panel=$('#panel-combat'); if(!panel) return false;
+  const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  return panel.clientWidth >= (52+1.5+22)*rem;
+}
+function syncTurnPanel(){
+  const panel=$('#panel-combat'); if(!panel) return;
+  const on=tpFits();
+  if(on!==panel.classList.contains('tp-on')){ panel.classList.toggle('tp-on', on); renderTurnPanel(); }
+}
+function initTurnPanel(){
+  const panel=$('#panel-combat');
+  if(window.ResizeObserver) new ResizeObserver(syncTurnPanel).observe(panel);
+  panel.addEventListener('click', e=>{
+    if(!panel.classList.contains('tp-on')) return;
+    const row=e.target.closest('.cbt'); if(!row) return;
+    if(e.target.closest('button,input,select,textarea,a,label,[contenteditable],.chip,.cbt-ctl,.cbt-init')) return;
+    tpPeek=row.dataset.row; renderTurnPanel();
+  });
+  syncTurnPanel();
 }
 /* ================= keep the screen on during combat ================= */
 let wakePref = true; try{ wakePref = localStorage.getItem('dmmt.wake')!=='off'; }catch(e){}
@@ -5005,6 +5138,7 @@ function onClick(e){
     case 'end': endCombat(); break;
     case 'clear': askClear(); break;
     case 'combat-more': combatMenu(el); break;
+    case 'tp-back': tpPeek=null; renderTurnPanel(); break;
     case 'add-party': addParty(); break;
     case 'open-mon': openMon(); break;
     case 'open-cond': openCond([id]); break;
@@ -5087,6 +5221,7 @@ toTop.addEventListener('click', ()=>{ window.scrollTo({top:0, behavior: matchMed
 $('#m-cr').innerHTML='<option value="">—</option>'+CR_LIST.map(c=>`<option>${c}</option>`).join('');
 function renderAll(){ applyLook(); renderCampBtn(); renderScratch(); renderLog(); renderPins(); renderCombat(); renderParty(); renderRules(); renderTravel(); renderSocial(); renderCampaign(); renderGen(); renderSaved(); }
 initLayout();
+initTurnPanel();
 (async ()=>{
   await storageInit();
   loadLocal();
