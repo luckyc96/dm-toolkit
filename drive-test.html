@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>DM Toolkit · Player link test</title>
+<style>
+/* Temporary page: checks that a file shared from Drive opens for someone who isn't signed in. Delete once the player page is built. */
+:root{color-scheme:light dark;--bg:#E9ECE4;--surface:#F6F7F2;--line:#C2CAB9;--ink:#1E2921;--muted:#56635A;--brass:#80611A;--ok:#246B41;--bad:#A8322D;box-sizing:border-box}
+@media (prefers-color-scheme: dark){:root{--bg:#142019;--surface:#1B2920;--line:#34493B;--ink:#E7E3D4;--muted:#9DA99B;--brass:#CDA54B;--ok:#72C28E;--bad:#EC8379}}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:640px;margin:0 auto;padding:1.4rem 1rem 3rem}
+h1{font-family:Georgia,serif;font-size:1.6rem;margin:0 0 .4rem}
+h2{font-size:1.05rem;margin:0 0 .3rem}
+section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;margin:1rem 0}
+p{margin:.3rem 0 .6rem}.muted{color:var(--muted);font-size:.92rem}
+input{font:inherit;width:100%;padding:.6rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+button{font:inherit;min-height:44px;padding:.5rem 1rem;margin:.6rem .4rem 0 0;border:1px solid var(--brass);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.msg{white-space:pre-line;overflow-wrap:anywhere;font-weight:600;margin:.7rem 0 0}.ok{color:var(--ok)}.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Player link test</h1>
+
+  <div id="dm" hidden>
+    <p>This makes one harmless file in your Google Drive, shares it by link, and checks that a phone can read it without signing in. It never opens your campaigns.</p>
+    <section>
+      <h2>1. Paste your Google key</h2>
+      <label class="muted" for="key">API key from Google Cloud</label>
+      <input id="key" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </section>
+    <section>
+      <h2>2. Make the shared file</h2>
+      <p class="muted">Google will ask you to sign in, the same way the toolkit does.</p>
+      <button id="make">Make the test file</button>
+      <p id="dm-msg" class="msg" role="status"></p>
+    </section>
+    <section id="after" hidden>
+      <h2>3. Open the link on your phone</h2>
+      <p class="muted">Use a private browsing tab, so the phone isn’t signed in to Google.</p>
+      <input id="link" readonly aria-label="Test link">
+      <button id="copy">Copy link</button>
+      <h2 style="margin-top:1.2rem">4. Try a change, then turn it off</h2>
+      <p class="muted">After each button, press “Check again” on the phone.</p>
+      <button id="update">Send version 2</button><button id="off">Turn off the link</button>
+      <p id="after-msg" class="msg" role="status"></p>
+    </section>
+  </div>
+
+  <div id="player" hidden>
+    <p>This is the phone’s side of the test. It hasn’t signed in to anything.</p>
+    <section>
+      <h2>Result</h2>
+      <p id="out" class="msg" role="status">Checking…</p>
+      <p id="who" class="msg"></p>
+      <button id="again">Check again</button>
+    </section>
+  </div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const API='https://www.googleapis.com/drive/v3/files', UP='https://www.googleapis.com/upload/drive/v3/files';
+const CLIENT='130710118046-0c4lcgevurere0sb152qs2j0u42gt569.apps.googleusercontent.com', SCOPE='https://www.googleapis.com/auth/drive.file';
+const say=(el,text,ok)=>{ el=$(el); el.textContent=text; el.className='msg '+(ok===undefined?'':ok?'ok':'bad'); };
+const reason=async r=>{ try{ return (await r.json()).error.message; }catch(e){ return ''; } };
+const hash=new URLSearchParams(location.hash.slice(1));
+const time=()=>new Date().toLocaleTimeString();
+
+/* ---- phone side ---- */
+async function check(){
+  const id=encodeURIComponent(hash.get('file')), key=encodeURIComponent(hash.get('key')||'');
+  $('#again').disabled=true; say('#out','Checking…'); say('#who','');
+  try{
+    const r=await fetch(`${API}/${id}?alt=media&key=${key}`, {cache:'no-store', credentials:'omit'});
+    if(!r.ok){ say('#out',`Can’t read the file (Google’s code ${r.status}).\n${await reason(r)}\nChecked ${time()}`, false); return; }
+    const d=await r.json();
+    say('#out',`It works. This is version ${d.version}.\nChecked ${time()}`, true);
+    const m=await fetch(`${API}/${id}?fields=owners(displayName,emailAddress)&key=${key}`, {cache:'no-store', credentials:'omit'});
+    if(!m.ok){ say('#who',`Owner check didn’t run (code ${m.status}).`); return; }
+    const o=((await m.json()).owners||[])[0]||{};
+    const seen=[o.displayName&&'name: '+o.displayName, o.emailAddress&&'email: '+o.emailAddress].filter(Boolean);
+    say('#who', seen.length?`Someone with this link can look up your Google ${seen.join(', ')}`:'Google didn’t give out your name or email here.');
+  }catch(e){ say('#out',`Couldn’t reach Google, or the browser blocked the request.\nChecked ${time()}`, false); }
+  finally{ $('#again').disabled=false; }
+}
+
+/* ---- DM side ---- */
+let tok='', client=null, fileId='', permId='';
+async function call(url, opts={}){
+  const r=await fetch(url, {...opts, headers:{Authorization:'Bearer '+tok, ...(opts.headers||{})}});
+  if(!r.ok) throw new Error(`Google’s code ${r.status}. ${await reason(r)}`);
+  return r.status===204 ? null : r.json();
+}
+const json=(method,body)=>({method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+const put=version=>call(`${UP}/${fileId}?uploadType=media`, json('PATCH',{version}));
+async function make(){
+  let step='make the file';
+  try{
+    say('#dm-msg','Making the file…');
+    if(!fileId) fileId=(await call(`${API}?fields=id`, json('POST',{name:'DM Toolkit player link test.json', mimeType:'application/json'}))).id;
+    step='fill in the file'; await put(1);
+    step='share the file by link'; permId=(await call(`${API}/${fileId}/permissions?fields=id`, json('POST',{type:'anyone', role:'reader'}))).id;
+    $('#link').value=location.href.split('#')[0]+'#'+new URLSearchParams({file:fileId, key:$('#key').value.trim()});
+    $('#after').hidden=false; say('#dm-msg','The file is made and shared.', true);
+  }catch(e){ say('#dm-msg',`Couldn’t ${step}. ${e.message}`, false); $('#make').disabled=false; }
+}
+function start(){
+  if(!$('#key').value.trim()){ say('#dm-msg','Paste the key first.', false); $('#key').focus(); return; }
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){ say('#dm-msg','Google sign-in is still loading. Try again in a moment.', false); return; }
+  client=client||google.accounts.oauth2.initTokenClient({client_id:CLIENT, scope:SCOPE,
+    callback:r=>{ if(!r.access_token || !google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE)){ say('#dm-msg','Google didn’t give permission. Try again and leave the Drive box checked.', false); return; } tok=r.access_token; $('#make').disabled=true; make(); },
+    error_callback:()=>say('#dm-msg','Sign-in didn’t finish. Allow pop-ups for this site and try again.', false)});
+  client.requestAccessToken({prompt:''});
+}
+async function act(btn, what, done, fn){
+  $(btn).disabled=true; say('#after-msg','Working…');
+  try{ await fn(); say('#after-msg',done,true); }
+  catch(e){ say('#after-msg',`Couldn’t ${what}. ${e.message}`,false); $(btn).disabled=false; }
+}
+
+if(hash.get('file')){ $('#player').hidden=false; $('#again').onclick=check; check(); }
+else{
+  $('#dm').hidden=false;
+  const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; document.head.appendChild(s);
+  $('#make').onclick=start;
+  $('#copy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('#link').value); say('#after-msg','Link copied.',true); }catch(e){ $('#link').select(); say('#after-msg','Press and hold the link to copy it.'); } };
+  $('#update').onclick=()=>act('#update','send version 2','Version 2 sent. Press “Check again” on the phone.',()=>put(2));
+  $('#off').onclick=()=>act('#off','turn off the link','Link turned off, and the test file is in your Drive trash. The phone should now fail to read it.',async()=>{
+    if(permId){ await call(`${API}/${fileId}/permissions/${permId}`,{method:'DELETE'}); permId=''; }
+    await call(`${API}/${fileId}`, json('PATCH',{trashed:true})); $('#update').disabled=true;
+  });
+}
+</script>
+</body>
+</html>
